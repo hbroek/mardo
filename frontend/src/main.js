@@ -771,7 +771,7 @@ function searchSwitch(p) {
 }
 
 /** Puts the active tab's page on screen: address bar, buttons, content. */
-/** The address bar says when Enter also asks the site's own search (Bonbon mode, bonbon.json urlSearch). */
+/** The address bar says when Enter also asks the site's own search (bonbon.json urlSearch). */
 const DEFAULT_PLACEHOLDER = address.placeholder;
 let hintSeq = 0;
 function refreshSearchHint() {
@@ -781,7 +781,7 @@ function refreshSearchHint() {
         address.classList.toggle('site-search', Boolean(host));
         address.placeholder = host ? `Enter a URL, or search bookmarks, history and ${host}` : DEFAULT_PLACEHOLDER;
     };
-    if (!tab || !document.documentElement.classList.contains('bonbon-mode') || !tab.page?.url) { apply(''); return; }
+    if (!tab || !tab.page?.url) { apply(''); return; }
     SiteSearchHost(tab.id).then((host) => { if (mine === hintSeq) apply(host); }).catch(() => { if (mine === hintSeq) apply(''); });
 }
 
