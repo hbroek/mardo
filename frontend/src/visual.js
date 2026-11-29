@@ -213,18 +213,29 @@ const lineKind = (kind) => (view) => {
     return done(view, {changes: set, selection: state.selection.map(set, 1)}); // 1: a cursor at the start of the line ends up after the new marker
 };
 
+/** Is the cursor (or the start of the selection) inside one of these syntax nodes? */
+const inside = (names) => (state) => {
+    const r = state.selection.main;
+    const tree = syntaxTree(state);
+    for (let n = tree.resolveInner(r.empty ? r.head : r.from, r.empty ? -1 : 1); n; n = n.parent) if (names.includes(n.name)) return true;
+    return false;
+};
+/** Does the cursor's line start with this? */
+const lineIs = (re) => (state) => re.test(state.doc.lineAt(state.selection.main.head).text);
+const plainLine = (state) => !ANY_MARKER.test(state.doc.lineAt(state.selection.main.head).text);
+
 const BUTTONS = [
-    ['B', 'Bold (Cmd/Ctrl+B)', wrap('**', '**', 'bold', {alone: '*'}), 'bold'],
-    ['I', 'Italic (Cmd/Ctrl+I)', wrap('*', '*', 'italic', {alone: '*'}), 'italic'],
-    ['S', 'Strikethrough', wrap('~~', '~~', 'gone'), 'strike'],
-    ['</>', 'Code', wrap('`', '`', 'code'), 'code'],
-    ['Link', 'Link (Cmd/Ctrl+K)', link, 'link'],
+    ['B', 'Bold (Cmd/Ctrl+B)', wrap('**', '**', 'bold', {alone: '*'}), inside(['StrongEmphasis'])],
+    ['I', 'Italic (Cmd/Ctrl+I)', wrap('*', '*', 'italic', {alone: '*'}), inside(['Emphasis'])],
+    ['S', 'Strikethrough', wrap('~~', '~~', 'gone'), inside(['Strikethrough'])],
+    ['</>', 'Code', wrap('`', '`', 'code'), inside(['InlineCode'])],
+    ['Link', 'Link (Cmd/Ctrl+K)', link, inside(['Link'])],
     ['|'],
-    ['Text', 'Normal text', lineKind('normal')],
-    ['H1', 'Heading 1', lineKind('h1')], ['H2', 'Heading 2', lineKind('h2')], ['H3', 'Heading 3', lineKind('h3')],
+    ['Text', 'Normal text', lineKind('normal'), plainLine],
+    ['H1', 'Heading 1', lineKind('h1'), lineIs(KINDS.h1[0])], ['H2', 'Heading 2', lineKind('h2'), lineIs(KINDS.h2[0])], ['H3', 'Heading 3', lineKind('h3'), lineIs(KINDS.h3[0])],
     ['|'],
-    ['• List', 'Bullet list', lineKind('bullet')], ['1. List', 'Numbered list', lineKind('number')],
-    ['☐ Tasks', 'Task list', lineKind('task')], ['❝', 'Quote', lineKind('quote')], ['―', 'Horizontal rule', rule],
+    ['• List', 'Bullet list', lineKind('bullet'), lineIs(KINDS.bullet[0])], ['1. List', 'Numbered list', lineKind('number'), lineIs(KINDS.number[0])],
+    ['☐ Tasks', 'Task list', lineKind('task'), lineIs(KINDS.task[0])], ['❝', 'Quote', lineKind('quote'), lineIs(KINDS.quote[0])], ['―', 'Horizontal rule', rule],
 ];
 
 /**
@@ -259,6 +270,7 @@ export function visualEditor(area, onKey) {
                     EditorView.domEventHandlers({keydown: (e) => { onKey(e); return e.defaultPrevented; }}),
                     EditorView.contentAttributes.of({spellcheck: 'true', 'aria-label': 'Markdown, shown as it will read'}),
                     EditorView.updateListener.of((u) => {
+                        if (u.docChanged || u.selectionSet) showActive(u.state);
                         if (!u.docChanged) return;
                         area.value = u.state.doc.toString();
                         area.dispatchEvent(new Event('input'));
@@ -266,16 +278,26 @@ export function visualEditor(area, onKey) {
                 ],
             }),
         });
+        showActive(view.state);
     }
 
-    for (const [label, title, run] of BUTTONS) {
+    const marked = []; // [button, active(state)], for showing what the cursor is in
+    for (const [label, title, run, active] of BUTTONS) {
         if (label === '|') { bar.append(Object.assign(document.createElement('span'), {className: 'visual-sep'})); continue; }
         const b = Object.assign(document.createElement('button'), {type: 'button', textContent: label, title});
         b.setAttribute('aria-label', title.replace(/ \(.*\)$/, ''));
         b.addEventListener('mousedown', (e) => e.preventDefault()); // keep the selection in the text
         b.addEventListener('click', () => { if (view) run(view); });
         bar.append(b);
+        if (active) marked.push([b, active]);
     }
+    const showActive = (state) => {
+        for (const [b, active] of marked) {
+            const on = active(state);
+            b.classList.toggle('on', on);
+            b.setAttribute('aria-pressed', String(on));
+        }
+    };
 
     // Callers find the editor by the textarea (focus, put the cursor at the end): send that to this editor while it shows.
     const focusArea = area.focus.bind(area);

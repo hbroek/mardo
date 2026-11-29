@@ -1044,6 +1044,7 @@ html.bonbon-mode.img-left .markdown :is(h1, h2, h3, h4, hr, pre, table), html.bo
 .visual-bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 6px 8px; border-bottom: 1px solid var(--border); background: var(--code-bg); }
 .visual-bar button { padding: 3px 9px; border: 1px solid transparent; border-radius: 5px; background: transparent; color: var(--fg); cursor: pointer; font: inherit; font-size: 0.85rem; }
 .visual-bar button:hover { border-color: var(--border); background: var(--bg); }
+.visual-bar button.on { border-color: var(--accent); background: var(--bg); color: var(--accent); }
 .visual-bar button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .visual-bar button:first-child { font-weight: 700; }
 .visual-bar button:nth-child(2) { font-style: italic; }
