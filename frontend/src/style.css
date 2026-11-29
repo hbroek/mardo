@@ -1035,3 +1035,45 @@ html.bonbon-mode.img-left .markdown :is(h1, h2, h3, h4, hr, pre, table), html.bo
 
 /* The links under the title of a search results page, to its sections. */
 .markdown .search-jump { margin: -.4em 0 1.2em; font-size: .9em; color: var(--muted); }
+
+/* The visual editor: the text, shown the way it reads (see visual.js). It sits where the text box does. */
+.source-edit[hidden], .visual-edit[hidden] { display: none; }
+.visual-edit { box-sizing: border-box; min-width: 0; min-height: 12rem; display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--fg); overflow: hidden; font: 1rem/1.6 var(--page-font, inherit); }
+.visual-edit[hidden] { display: none; }
+.visual-cm { flex: 1; min-height: 0; overflow: auto; padding: 4px 16px; }
+.visual-bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 6px 8px; border-bottom: 1px solid var(--border); background: var(--code-bg); }
+.visual-bar button { padding: 3px 9px; border: 1px solid transparent; border-radius: 5px; background: transparent; color: var(--fg); cursor: pointer; font: inherit; font-size: 0.85rem; }
+.visual-bar button:hover { border-color: var(--border); background: var(--bg); }
+.visual-bar button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.visual-bar button:first-child { font-weight: 700; }
+.visual-bar button:nth-child(2) { font-style: italic; }
+.visual-bar button:nth-child(3) { text-decoration: line-through; }
+.visual-sep { flex: none; width: 1px; height: 1.3rem; margin: 0 6px; background: var(--muted); opacity: 0.45; }
+.source-wrap.editing .visual-edit { flex: 1; }
+.edit-split .visual-edit { flex: 1 1 100%; }
+.edit-split.previewing .visual-edit { flex: 0 0 var(--editor-share, 50%); }
+.visual-edit .cm-editor { min-height: 100%; outline: none; }
+.visual-edit .cm-editor.cm-focused { outline: none; }
+.visual-edit .cm-scroller { font: inherit; overflow: visible; }
+.visual-edit .cm-content { padding: 8px 0; caret-color: var(--fg); }
+.visual-edit .cm-line { padding: 0; }
+.visual-edit .cm-cursor { border-left-color: var(--fg); }
+.visual-edit .cm-selectionBackground { background: color-mix(in srgb, var(--accent) 30%, transparent) !important; }
+.visual-edit .cm-h1 { font-size: 1.9em; font-weight: 700; line-height: 1.25; padding-top: 0.4em; }
+.visual-edit .cm-h2 { font-size: 1.5em; font-weight: 700; line-height: 1.3; padding-top: 0.4em; }
+.visual-edit .cm-h3 { font-size: 1.25em; font-weight: 700; }
+.visual-edit .cm-h4, .visual-edit .cm-h5, .visual-edit .cm-h6 { font-weight: 700; }
+.visual-edit .cm-strong { font-weight: 700; }
+.visual-edit .cm-em { font-style: italic; }
+.visual-edit .cm-strike { text-decoration: line-through; }
+.visual-edit .cm-code { font-family: var(--mono); font-size: 0.9em; background: var(--code-bg); border-radius: 3px; padding: 0 3px; }
+.visual-edit .cm-link { color: var(--accent); text-decoration: underline; }
+.visual-edit .cm-url { color: var(--muted, var(--fg)); opacity: 0.7; }
+.visual-edit .cm-quote { border-left: 3px solid var(--border); padding-left: 12px; color: var(--muted, var(--fg)); }
+.visual-edit .cm-fence { font-family: var(--mono); font-size: 0.9em; background: var(--code-bg); padding: 0 8px; }
+.visual-edit .cm-hr { display: inline-block; width: 100%; height: 0; vertical-align: middle; border-top: 1px solid var(--muted); opacity: 0.6; }
+.visual-edit .cm-front { font-family: var(--mono); font-size: 0.85em; color: var(--muted); background: var(--code-bg); padding: 0 8px; }
+html.phone .visual-edit { font-size: 16px; }
+
+.visual-edit .cm-bullet { display: inline-block; width: 1em; text-align: center; color: var(--accent); }
+.visual-edit .cm-check { margin: 0 0.4em 0 0; vertical-align: -1px; cursor: pointer; accent-color: var(--accent); }

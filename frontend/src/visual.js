@@ -1,0 +1,305 @@
+// The visual editor (a spike): the same markdown text, shown the way it will read. Headings are big, bold is bold,
+// links look like links, and the marks (#, **, [](), backticks) hide except on the line the cursor is on.
+// The text is never rewritten: this is a view over the source, so what you do not touch stays byte for byte.
+// The textarea stays in the page as the single place the text lives; this editor copies each change into it
+// and fires its `input` event, so undo, saving, the diff and the unsaved-changes check work as they did.
+import {EditorState, EditorSelection, StateField} from '@codemirror/state';
+import {EditorView, Decoration, ViewPlugin, WidgetType, keymap, drawSelection} from '@codemirror/view';
+import {markdown, markdownLanguage} from '@codemirror/lang-markdown';
+import {syntaxTree} from '@codemirror/language';
+import {defaultKeymap, indentWithTab} from '@codemirror/commands';
+
+const pref = () => { try { return localStorage.getItem('edit.visual') === '1'; } catch { return false; } };
+const setPref = (on) => { try { localStorage.setItem('edit.visual', on ? '1' : '0'); } catch { /* not remembered */ } };
+
+const HIDE = Decoration.replace({});
+const MARKS = new Set(['HeaderMark', 'EmphasisMark', 'CodeMark', 'LinkMark', 'QuoteMark', 'StrikethroughMark']);
+const MARKS_KEEP = new Set(['ListMark', 'TaskMarker']); // bullets and numbers stay: they are the list
+
+/** A bullet where a list item starts with -, * or +. It shows on the cursor's line too: the bullet is the list. */
+class Bullet extends WidgetType {
+    eq() { return true; }
+    toDOM() { return Object.assign(document.createElement('span'), {className: 'cm-bullet', textContent: '\u2022'}); }
+}
+/** The box of a task item, [ ] or [x]; a click ticks it by changing the text. */
+class Check extends WidgetType {
+    constructor(checked) { super(); this.checked = checked; }
+    eq(o) { return o.checked === this.checked; }
+    toDOM(view) {
+        const box = Object.assign(document.createElement('input'), {type: 'checkbox', checked: this.checked, className: 'cm-check'});
+        box.addEventListener('mousedown', (e) => e.preventDefault());
+        box.addEventListener('click', (e) => {
+            e.preventDefault();
+            const at = view.posAtDOM(box); // the "[" of [ ]
+            const now = view.state.doc.sliceString(at + 1, at + 2);
+            view.dispatch({changes: {from: at + 1, to: at + 2, insert: now === ' ' ? 'x' : ' '}, userEvent: 'input'});
+        });
+        return box;
+    }
+}
+/** A horizontal rule, drawn as a line where --- is; the three dashes show on the cursor's line. */
+class Rule extends WidgetType {
+    eq() { return true; }
+    toDOM() { return Object.assign(document.createElement('span'), {className: 'cm-hr'}); }
+}
+const RULE = Decoration.replace({widget: new Rule()});
+const BULLET = Decoration.replace({widget: new Bullet()});
+const CHECKED = Decoration.replace({widget: new Check(true)});
+const UNCHECKED = Decoration.replace({widget: new Check(false)});
+const line = (cls) => Decoration.line({attributes: {class: cls}});
+const mark = (cls) => Decoration.mark({class: cls});
+const BLOCK = {
+    ATXHeading1: line('cm-h1'), ATXHeading2: line('cm-h2'), ATXHeading3: line('cm-h3'),
+    ATXHeading4: line('cm-h4'), ATXHeading5: line('cm-h5'), ATXHeading6: line('cm-h6'),
+    Blockquote: line('cm-quote'), FencedCode: line('cm-fence'),
+};
+const INLINE = {
+    StrongEmphasis: mark('cm-strong'), Emphasis: mark('cm-em'), InlineCode: mark('cm-code'),
+    Strikethrough: mark('cm-strike'), Link: mark('cm-link'),
+};
+
+/** Decorations for what is on screen: styles everywhere, hidden marks on every line the cursor is not on. */
+// True once the reader has clicked, moved or typed: before that the cursor's line is not special (the marks stay hidden).
+/** Where the front matter at the top ends (the end of its closing ---), or -1 when the text has none. */
+function frontMatterEnd(doc) {
+    if (doc.line(1).text.trim() !== '---') return -1;
+    for (let n = 2; n <= Math.min(doc.lines, 300); n++) if (/^(---|\.\.\.)\s*$/.test(doc.line(n).text)) return doc.line(n).to;
+    return -1;
+}
+const FRONT = Decoration.line({attributes: {class: 'cm-front'}});
+
+const touched = StateField.define({
+    create: () => false,
+    update: (v, tr) => v || tr.isUserEvent('select') || tr.isUserEvent('input') || tr.isUserEvent('delete') || tr.isUserEvent('move'),
+});
+function decorate(view) {
+    const {state} = view;
+    const active = new Set();
+    for (const r of state.field(touched) ? state.selection.ranges : []) {
+        for (let n = state.doc.lineAt(r.from).number; n <= state.doc.lineAt(r.to).number; n++) active.add(n);
+    }
+    const items = []; // {from, to, deco}
+    const frontEnd = frontMatterEnd(state.doc); // plain text: its --- lines are not rules and its keys are not headings
+    if (frontEnd >= 0) for (let n = 1; n <= state.doc.lineAt(frontEnd).number; n++) items.push({from: state.doc.line(n).from, to: state.doc.line(n).from, deco: FRONT, block: true});
+    for (const {from, to} of view.visibleRanges) {
+        syntaxTree(state).iterate({
+            from, to,
+            enter(node) {
+                const name = node.name;
+                if (frontEnd >= 0 && node.from <= frontEnd && name !== 'Document') return false; // front matter: left as text
+                if (BLOCK[name]) {
+                    for (let p = node.from; p <= node.to;) {
+                        const l = state.doc.lineAt(p);
+                        items.push({from: l.from, to: l.from, deco: BLOCK[name], block: true});
+                        p = l.to + 1;
+                    }
+                } else if (name === 'HorizontalRule') {
+                    if (!active.has(state.doc.lineAt(node.from).number)) items.push({from: node.from, to: node.to, deco: RULE});
+                } else if (name === 'ListMark') {
+                    const mark = state.doc.sliceString(node.from, node.to);
+                    if (/^[-*+]$/.test(mark)) {
+                        const task = /^ \[[ xX]\]/.test(state.doc.sliceString(node.to, node.to + 4));
+                        items.push({from: node.from, to: node.to, deco: task ? HIDE : BULLET}); // a task item has its box instead of a bullet
+                    }
+                } else if (name === 'TaskMarker') {
+                    items.push({from: node.from, to: node.to, deco: /\[[xX]\]/.test(state.doc.sliceString(node.from, node.to)) ? CHECKED : UNCHECKED});
+                } else if (INLINE[name] && node.to > node.from) {
+                    items.push({from: node.from, to: node.to, deco: INLINE[name]});
+                } else if (MARKS.has(name) && !MARKS_KEEP.has(name) && node.to > node.from) {
+                    // the space after a heading's # or a quote's > goes with it, or the text would start one space in
+                    const gap = (name === 'HeaderMark' || name === 'QuoteMark') && state.doc.sliceString(node.to, node.to + 1) === ' ' ? 1 : 0;
+                    if (!active.has(state.doc.lineAt(node.from).number)) items.push({from: node.from, to: node.to + gap, deco: HIDE});
+                } else if ((name === 'URL' || name === 'LinkTitle') && node.matchContext?.(['Link']) || (name === 'URL' || name === 'LinkTitle') && node.matchContext?.(['Image'])) {
+                    // the address of [text](address) and ![alt](address): hidden away from the cursor's line
+                    if (node.to > node.from && !active.has(state.doc.lineAt(node.from).number)) items.push({from: node.from, to: node.to, deco: HIDE});
+                }
+            },
+        });
+    }
+    const range = (it) => (it.block ? it.deco.range(it.from) : it.deco.range(it.from, it.to));
+    const hidden = items.filter((it) => it.deco.spec.widget || it.deco === HIDE); // what is replaced: the cursor steps over these, never into them
+    return {all: Decoration.set(items.map(range), true), hidden: Decoration.set(hidden.map(range), true)}; // true: sorted for us
+}
+
+
+// Marks that hide (the #s of a heading, a quote's >, a list's bullet) leave nothing to click on, so a click on such a
+// line puts the cursor before them. Arriving at a line from another line (by click, or Up and Down) lands after them
+// instead, on the text.
+const MARKER_AT_START = /^(#{1,6} |\s*> |\s*[-*+] (\[[ xX]\] )?)/;
+const afterMarks = EditorState.transactionFilter.of((tr) => {
+    if (!tr.selection || !tr.isUserEvent('select') || tr.docChanged) return tr; // a click or a key
+    const sel = tr.selection.main;
+    if (!sel.empty) return tr;
+    const line = tr.state.doc.lineAt(sel.head);
+    if (tr.startState.field(touched) && tr.startState.doc.lineAt(tr.startState.selection.main.head).number === line.number) return tr; // already on this line, marks showing: leave it
+    const m = MARKER_AT_START.exec(line.text);
+    if (!m || sel.head >= line.from + m[0].length) return tr;
+    // keep the column the reader is moving along, or the next Up or Down would carry on from the marker's width
+    return [tr, {selection: EditorSelection.create([EditorSelection.cursor(line.from + m[0].length, sel.assoc, undefined, sel.goalColumn)])}];
+});
+
+const liveMarkdown = ViewPlugin.fromClass(class {
+    constructor(view) { this.set(decorate(view)); }
+    set(d) { this.decorations = d.all; this.hidden = d.hidden; }
+    update(u) {
+        if (u.docChanged || u.viewportChanged || u.selectionSet || u.startState.field(touched) !== u.state.field(touched)) this.set(decorate(u.view));
+    }
+}, {decorations: (v) => v.decorations});
+const steppedOver = EditorView.atomicRanges.of((view) => view.plugin(liveMarkdown)?.hidden ?? Decoration.none);
+
+
+// Formatting commands, for the buttons and keys. Each takes the view and returns true.
+const done = (view, spec) => { view.dispatch(view.state.update(spec, {userEvent: 'input', scrollIntoView: true})); view.focus(); return true; };
+
+/** Puts `before`/`after` around the selection (or a hint word), or takes them off when they are already there. */
+const wrap = (before, after = before, hint = 'text', {alone = ''} = {}) => (view) => done(view, view.state.changeByRange((r) => {
+    const doc = view.state.doc;
+    const text = doc.sliceString(r.from, r.to);
+    const outerBefore = r.from >= before.length ? doc.sliceString(r.from - before.length, r.from) : '';
+    const outerAfter = doc.sliceString(r.to, r.to + after.length);
+    const charBefore = r.from > before.length ? doc.sliceString(r.from - before.length - 1, r.from - before.length) : '';
+    if (outerBefore === before && outerAfter === after && !(alone && charBefore === alone)) { // the marks are just outside the selection: take them off
+        return {changes: [{from: r.from - before.length, to: r.from}, {from: r.to, to: r.to + after.length}], range: EditorSelection.range(r.from - before.length, r.to - before.length)};
+    }
+    if (text.length >= before.length + after.length && text.startsWith(before) && text.endsWith(after) && !(alone && text[before.length] === alone)) { // inside the selection
+        return {changes: {from: r.from, to: r.to, insert: text.slice(before.length, text.length - after.length)}, range: EditorSelection.range(r.from, r.to - before.length - after.length)};
+    }
+    const inner = text || hint;
+    return {changes: {from: r.from, to: r.to, insert: before + inner + after}, range: EditorSelection.range(r.from + before.length, r.from + before.length + inner.length)};
+}));
+
+/** [text](https://): the text is the selection, and the address is left selected to be typed over. */
+const link = (view) => done(view, view.state.changeByRange((r) => {
+    const text = view.state.doc.sliceString(r.from, r.to);
+    if (/^https?:\/\/\S+$/.test(text)) { // a pasted address: it becomes the link's address
+        return {changes: {from: r.from, to: r.to, insert: `[link](${text})`}, range: EditorSelection.range(r.from + 1, r.from + 5)};
+    }
+    const label = text || 'text';
+    const start = r.from + label.length + 3;
+    return {changes: {from: r.from, to: r.to, insert: `[${label}](https://)`}, range: EditorSelection.range(start, start + 8)};
+}));
+
+/** A horizontal rule on a line of its own, with a blank line each side (text right above --- would make it a heading). */
+const rule = (view) => {
+    const line = view.state.doc.lineAt(view.state.selection.main.head);
+    const empty = line.text.trim() === '';
+    const above = line.number > 1 && view.state.doc.line(line.number - 1).text.trim() !== ''; // text right above --- would make it a heading
+    const insert = empty ? (above ? '\n---\n\n' : '---\n\n') : '\n\n---\n\n';
+    const from = empty ? line.from : line.to;
+    return done(view, {changes: {from, to: line.to, insert}, selection: {anchor: from + insert.length}});
+};
+
+const ANY_MARKER = /^(#{1,6} |[-*+] (\[[ xX]\] )?|\d+\. |> )/;
+const KINDS = {
+    h1: [/^# /, '# '], h2: [/^## /, '## '], h3: [/^### /, '### '],
+    bullet: [/^[-*+] (?!\[[ xX]\] )/, '- '], number: [/^\d+\. /, '1. '], task: [/^[-*+] \[[ xX]\] /, '- [ ] '], quote: [/^> /, '> '],
+    normal: [null, ''],
+};
+/** Gives each selected line the marker (heading, list, quote), or takes it off when every line already has it. */
+const lineKind = (kind) => (view) => {
+    const {state} = view;
+    const [re, prefix] = KINDS[kind];
+    const numbers = new Set();
+    for (const r of state.selection.ranges) {
+        for (let n = state.doc.lineAt(r.from).number; n <= state.doc.lineAt(r.to).number; n++) numbers.add(n);
+    }
+    const lines = [...numbers].map((n) => state.doc.line(n));
+    const all = re && lines.every((l) => re.test(l.text));
+    const changes = lines.map((l) => {
+        const old = ANY_MARKER.exec(l.text)?.[0] ?? '';
+        return {from: l.from, to: l.from + old.length, insert: all ? '' : prefix};
+    }).filter((c) => c.to > c.from || c.insert);
+    const set = state.changes(changes);
+    return done(view, {changes: set, selection: state.selection.map(set, 1)}); // 1: a cursor at the start of the line ends up after the new marker
+};
+
+const BUTTONS = [
+    ['B', 'Bold (Cmd/Ctrl+B)', wrap('**', '**', 'bold', {alone: '*'}), 'bold'],
+    ['I', 'Italic (Cmd/Ctrl+I)', wrap('*', '*', 'italic', {alone: '*'}), 'italic'],
+    ['S', 'Strikethrough', wrap('~~', '~~', 'gone'), 'strike'],
+    ['</>', 'Code', wrap('`', '`', 'code'), 'code'],
+    ['Link', 'Link (Cmd/Ctrl+K)', link, 'link'],
+    ['|'],
+    ['Text', 'Normal text', lineKind('normal')],
+    ['H1', 'Heading 1', lineKind('h1')], ['H2', 'Heading 2', lineKind('h2')], ['H3', 'Heading 3', lineKind('h3')],
+    ['|'],
+    ['• List', 'Bullet list', lineKind('bullet')], ['1. List', 'Numbered list', lineKind('number')],
+    ['☐ Tasks', 'Task list', lineKind('task')], ['❝', 'Quote', lineKind('quote')], ['―', 'Horizontal rule', rule],
+];
+
+/**
+ * `area` is the editor's textarea (already in the page, inside `area.parentNode`); `onKey(event)` is the editor's
+ * key handler (save, undo, cancel). Returns {button, install}: the Visual/Raw button for the edit bar, and the call that puts the editor in the page.
+ */
+export function visualEditor(area, onKey) {
+    const host = document.createElement('div');
+    host.className = 'visual-edit';
+    host.hidden = true;
+    const bar = document.createElement('div');
+    bar.className = 'visual-bar';
+    bar.setAttribute('role', 'toolbar');
+    bar.setAttribute('aria-label', 'Formatting');
+    const cm = document.createElement('div');
+    cm.className = 'visual-cm';
+    host.append(bar, cm);
+    let view = null;
+
+    function mount() {
+        view?.destroy();
+        view = new EditorView({
+            parent: cm,
+            state: EditorState.create({
+                doc: area.value,
+                extensions: [
+                    EditorView.lineWrapping, drawSelection(), markdown({base: markdownLanguage}), touched, liveMarkdown, steppedOver, afterMarks,
+                    keymap.of([
+                        {key: 'Mod-b', run: wrap('**', '**', 'bold', {alone: '*'})}, {key: 'Mod-i', run: wrap('*', '*', 'italic', {alone: '*'})}, {key: 'Mod-k', run: link},
+                        ...defaultKeymap, indentWithTab,
+                    ]),
+                    EditorView.domEventHandlers({keydown: (e) => { onKey(e); return e.defaultPrevented; }}),
+                    EditorView.contentAttributes.of({spellcheck: 'true', 'aria-label': 'Markdown, shown as it will read'}),
+                    EditorView.updateListener.of((u) => {
+                        if (!u.docChanged) return;
+                        area.value = u.state.doc.toString();
+                        area.dispatchEvent(new Event('input'));
+                    }),
+                ],
+            }),
+        });
+    }
+
+    for (const [label, title, run] of BUTTONS) {
+        if (label === '|') { bar.append(Object.assign(document.createElement('span'), {className: 'visual-sep'})); continue; }
+        const b = Object.assign(document.createElement('button'), {type: 'button', textContent: label, title});
+        b.setAttribute('aria-label', title.replace(/ \(.*\)$/, ''));
+        b.addEventListener('mousedown', (e) => e.preventDefault()); // keep the selection in the text
+        b.addEventListener('click', () => { if (view) run(view); });
+        bar.append(b);
+    }
+
+    // Callers find the editor by the textarea (focus, put the cursor at the end): send that to this editor while it shows.
+    const focusArea = area.focus.bind(area);
+    const selectArea = area.setSelectionRange.bind(area);
+    area.focus = (...a) => (view && !host.hidden ? view.focus() : focusArea(...a));
+    area.setSelectionRange = (from, to, ...a) => {
+        if (view && !host.hidden) view.dispatch({selection: {anchor: Math.min(from, view.state.doc.length), head: Math.min(to, view.state.doc.length)}});
+        else selectArea(from, to, ...a);
+    };
+
+    const button = document.createElement('button');
+    button.type = 'button';
+    let on = false;
+    function show(next, focus = true) {
+        on = next;
+        if (on) { mount(); area.hidden = true; host.hidden = false; } else { view?.destroy(); view = null; host.hidden = true; area.hidden = false; }
+        button.textContent = on ? 'Raw' : 'Visual';
+        button.title = on ? 'Show the markdown text' : 'Show the page as it reads, still editing the same text';
+        button.setAttribute('aria-pressed', String(on));
+        button.classList.toggle('on', on);
+        for (const sibling of button.parentNode?.querySelectorAll('[data-needs-raw]') ?? []) sibling.hidden = on; // the cheatsheet works on the text box
+        if (focus) area.focus();
+    }
+    button.addEventListener('click', () => { setPref(!on); show(!on); });
+    // `install()` once the text box is in the page: the visual editor goes next to it, and shows if that was the last choice
+    return {button, install: () => { area.after(host); show(pref(), false); }}; // show() also sets the label, Visual or Raw
+}

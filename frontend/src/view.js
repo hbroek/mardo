@@ -3,6 +3,7 @@ import {svgIcon} from './icons.js';
 import {diffLines, withContext} from './diff.js';
 import {editSplit} from './editpreview.js';
 import {cheatsheet} from './cheatsheet.js';
+import {visualEditor} from './visual.js';
 
 function el(tag, props = {}, ...children) {
     const node = Object.assign(document.createElement(tag), props);
@@ -116,14 +117,17 @@ export function source(p, ed) {
     const sheet = cheatsheet(area);
     const split = ed.preview ? editSplit(area, ed.preview) : null;
     area.addEventListener('input', () => { ed.onInput(area.value); split?.update(); });
-    area.addEventListener('keydown', (e) => {
+    const onKey = (e) => {
         if ((e.metaKey || e.ctrlKey) && (e.key === 'Enter' || e.key.toLowerCase() === 's')) { e.preventDefault(); ed.onSave(); }
         else if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'z') { e.preventDefault(); (e.shiftKey ? ed.onRedo : ed.onUndo)(); }
         else if (e.ctrlKey && e.key.toLowerCase() === 'y') { e.preventDefault(); ed.onRedo(); }
         else if (e.key === 'Escape') { e.preventDefault(); ed.onCancel(); }
-    });
+    };
+    area.addEventListener('keydown', onKey);
+    const visual = visualEditor(area, onKey);
     const changed = ed.draft !== p.source;
-    return el('div', {className: 'source-wrap editing'},
+    sheet.button.dataset.needsRaw = ''; // the cheatsheet puts syntax in the text box, which the visual editor hides
+    const wrap = el('div', {className: 'source-wrap editing'},
         el('div', {className: 'edit-bar'},
             el('button', {type: 'button', className: 'primary', textContent: ed.saving ? 'Saving\u2026' : 'Save', disabled: ed.saving, onclick: ed.onSave}),
             el('button', {type: 'button', textContent: 'Cancel', disabled: ed.saving, onclick: ed.onCancel}),
@@ -131,11 +135,13 @@ export function source(p, ed) {
             el('button', {type: 'button', textContent: 'Redo', title: 'Redo (Shift+Ctrl/Cmd+Z)', disabled: ed.saving || !ed.canRedo, onclick: ed.onRedo}),
             el('button', {type: 'button', textContent: ed.diff ? 'Back to editing' : 'Show changes', disabled: ed.saving || (!changed && !ed.diff), onclick: ed.onDiff}),
             ...(split && !ed.diff ? split.buttons : []),
-            ...(ed.diff ? [] : [sheet.button]),
+            ...(ed.diff ? [] : [visual.button, sheet.button]),
             el('span', {className: 'note', textContent: ed.aiDraft ? 'Drafted by AI. Review the changes, then Save; Cancel discards them.' : ed.saveTo ? `Adds a new ${ed.saveName} to ${ed.saveTo}. Ctrl/Cmd+S saves, Esc cancels.` : 'Ctrl/Cmd+S saves, Esc cancels.'})),
         ed.error ? el('p', {className: 'error-text', textContent: ed.error}) : '',
         ed.diff ? changes(p.source, ed.draft) : (split?.body ?? area),
         ed.diff ? '' : sheet.panel);
+    if (!ed.diff) visual.install(); // the text box is in the page now
+    return wrap;
 }
 
 /** What a draft changes: removed lines and added lines, with a few unchanged lines around them. */
