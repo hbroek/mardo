@@ -71,7 +71,18 @@ async function showOffer() {
     if (!typed) return;
     let offer;
     try { offer = await ConnectOffer(typed); } catch { return; }
-    if ($('cred-origin').value.trim() !== typed || !offer?.available) return; // the field moved on, or the site has none
+    if ($('cred-origin').value.trim() !== typed) return; // the field moved on
+    if (!offer?.available) {
+        if (/^http:\/\//i.test(typed) && /only over https/.test(offer?.reason ?? '')) { // sign-in is never offered over http: say so, and what to type
+            const https = typed.replace(/^http:/i, 'https:');
+            $('cred-connect-title').textContent = 'Signing in needs https';
+            $('cred-connect-note').textContent = `Mardo signs in only over https. Try ${https}`;
+            $('cred-connect-btn').hidden = true;
+            box.hidden = false;
+        }
+        return; // the site has none
+    }
+    $('cred-connect-btn').hidden = false;
     offered = offer;
     const host = hostOf(offer.origin);
     $('cred-connect-title').textContent = offer.signedIn ? `Signed in to ${host}` : `${host} can sign you in`;
