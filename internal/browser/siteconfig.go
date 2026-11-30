@@ -29,7 +29,6 @@ type SiteConfig struct {
 	Mardo struct {
 		NewPages  []NewPageConfig `json:"newPages"`  // the kinds of page the site lets a reader add, for its menus and templates
 		Navigator string          `json:"navigator"` // a bookmark list in the open markdown bookmark format, shown in the side panel
-		Navigor   string          `json:"navigor"`   // the same, as it was first spelled
 	} `json:"mardo"`
 
 	url string // where it was read from; relative addresses in it are relative to it
@@ -282,16 +281,13 @@ func (b *Browser) readTemplate(ctx context.Context, cfg *SiteConfig, ref string)
 	return string(res.Body)
 }
 
-// navigatorURL is the address of the site's navigator (mardo.navigator in bonbon.json, also read as navigor), a
+// navigatorURL is the address of the site's navigator (mardo.navigator in bonbon.json), a
 // markdown list of bookmarks, or "" when the site names none. It is an http or https address on the site of the bonbon.json.
 func (c *SiteConfig) navigatorURL() string {
 	if c == nil {
 		return ""
 	}
 	ref := strings.TrimSpace(c.Mardo.Navigator)
-	if ref == "" {
-		ref = strings.TrimSpace(c.Mardo.Navigor)
-	}
 	base, err := url.Parse(c.url)
 	if ref == "" || err != nil {
 		return ""

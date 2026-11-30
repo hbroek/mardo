@@ -474,6 +474,9 @@ func (b *Browser) loadPageAs(ctx context.Context, rawURL string, versions bool) 
 	if b.Bonbon() {
 		return b.bonbonPage(ctx, p, res, base)
 	}
+	if p, ok := opmlPage(p, res, base); ok {
+		return p
+	}
 	if render.IsFeed(res.Body) {
 		if html, title, ok, err := render.Feed(res.Body, base); err != nil {
 			p.Kind, p.Error = page.KindError, err.Error()
@@ -584,6 +587,9 @@ func (b *Browser) bonbonPage(ctx context.Context, p page.Page, res *fetch.Result
 		}
 		return p
 	}
+	if p, ok := opmlPage(p, res, base); ok {
+		return p
+	}
 	if looksText(res) {
 		p.Kind, p.Title = page.KindMarkdown, res.URL
 		p.Source = string(res.Body)
@@ -612,4 +618,25 @@ func looksText(r *fetch.Result) bool {
 		return true
 	}
 	return false
+}
+
+// opmlPage shows an OPML outline (a table of contents, a list of feeds) as the list of links it is, the way a feed is
+// shown as its articles. The source stays the outline itself.
+func opmlPage(p page.Page, res *fetch.Result, base *url.URL) (page.Page, bool) {
+	if !render.IsOPML(res.Body) {
+		return p, false
+	}
+	md, title, ok := render.OPMLMarkdown(res.Body, base)
+	if !ok {
+		return p, false
+	}
+	html, _, err := render.Markdown([]byte(md), base)
+	if err != nil {
+		return p, false
+	}
+	p.Kind, p.HTML, p.Source, p.Title = page.KindMarkdown, html, string(res.Body), title
+	if p.Title == "" {
+		p.Title = res.URL
+	}
+	return p, true
 }
