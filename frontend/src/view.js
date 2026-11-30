@@ -124,7 +124,7 @@ export function source(p, ed) {
         else if (e.key === 'Escape') { e.preventDefault(); ed.onCancel(); }
     };
     area.addEventListener('keydown', onKey);
-    const visual = visualEditor(area, onKey);
+    const visual = visualEditor(area, onKey, ed.preview);
     const changed = ed.draft !== p.source;
     sheet.button.dataset.needsRaw = ''; // the cheatsheet puts syntax in the text box, which the visual editor hides
     const wrap = el('div', {className: 'source-wrap editing'},

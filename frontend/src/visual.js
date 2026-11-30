@@ -43,6 +43,38 @@ class Rule extends WidgetType {
     toDOM() { return Object.assign(document.createElement('span'), {className: 'cm-hr'}); }
 }
 const RULE = Decoration.replace({widget: new Rule()});
+
+// Images: the picture itself where ![alt](address) is, away from the cursor's line. Its address is turned into one the
+// page can load (relative to the page, through the proxy for plain http) by the app's own renderer.
+let resolveImage = null; // set by visualEditor(): (markdown) => Promise<html>, the preview renderer
+const sources = new Map(); // address -> Promise of the loadable address, or '' (cleared with each editor: the page decides what a relative address means)
+function loadable(address) {
+    if (!sources.has(address)) {
+        const markdownAddress = /[\s()]/.test(address) ? `<${address}>` : address;
+        sources.set(address, !resolveImage ? Promise.resolve(address) : Promise.resolve(resolveImage(`![x](${markdownAddress})`))
+            .then((html) => new DOMParser().parseFromString(html, 'text/html').querySelector('img')?.getAttribute('src') ?? '')
+            .catch(() => ''));
+    }
+    return sources.get(address);
+}
+class Picture extends WidgetType {
+    constructor(address, alt) { super(); this.address = address; this.alt = alt; }
+    eq(o) { return o.address === this.address && o.alt === this.alt; }
+    toDOM(view) {
+        const box = Object.assign(document.createElement('span'), {className: 'cm-image'});
+        const missing = () => { box.className = 'cm-image cm-image-missing'; box.textContent = this.alt ? `\u{1F5BC} ${this.alt}` : '\u{1F5BC} image'; view.requestMeasure(); };
+        loadable(this.address).then((src) => {
+            if (!src) return missing();
+            const img = Object.assign(document.createElement('img'), {alt: this.alt, title: this.alt});
+            img.addEventListener('load', () => view.requestMeasure());
+            img.addEventListener('error', missing);
+            img.src = src;
+            box.append(img);
+        });
+        return box;
+    }
+    ignoreEvent() { return false; }
+}
 const BULLET = Decoration.replace({widget: new Bullet()});
 const CHECKED = Decoration.replace({widget: new Check(true)});
 const UNCHECKED = Decoration.replace({widget: new Check(false)});
@@ -92,6 +124,12 @@ function decorate(view) {
                         const l = state.doc.lineAt(p);
                         items.push({from: l.from, to: l.from, deco: BLOCK[name], block: true});
                         p = l.to + 1;
+                    }
+                } else if (name === 'Image') {
+                    const m = /^!\[([^\]]*)\]\(\s*(?:<([^>]+)>|([^\s)]+))(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)$/.exec(state.doc.sliceString(node.from, node.to));
+                    if (m && !active.has(state.doc.lineAt(node.from).number)) {
+                        items.push({from: node.from, to: node.to, deco: Decoration.replace({widget: new Picture(m[2] ?? m[3], m[1])})});
+                        return false; // its marks and address are inside the picture: nothing else to hide there
                     }
                 } else if (name === 'HorizontalRule') {
                     if (!active.has(state.doc.lineAt(node.from).number)) items.push({from: node.from, to: node.to, deco: RULE});
@@ -240,9 +278,11 @@ const BUTTONS = [
 
 /**
  * `area` is the editor's textarea (already in the page, inside `area.parentNode`); `onKey(event)` is the editor's
- * key handler (save, undo, cancel). Returns {button, install}: the Visual/Raw button for the edit bar, and the call that puts the editor in the page.
+ * key handler (save, undo, cancel); `render(markdown)` is the preview renderer, to find where the pictures are. Returns {button, install}: the Visual/Raw button for the edit bar, and the call that puts the editor in the page.
  */
-export function visualEditor(area, onKey) {
+export function visualEditor(area, onKey, render = null) {
+    sources.clear();
+    resolveImage = render; // renders markdown the way the page will (the preview), so pictures get their real addresses
     const host = document.createElement('div');
     host.className = 'visual-edit';
     host.hidden = true;
