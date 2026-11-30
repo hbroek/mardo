@@ -49,15 +49,30 @@ func (b *Browser) siteSearchFor(ctx context.Context, current, query string) stri
 	}
 	if isSearchURL(current) {
 		_, site := splitSearchURL(current, searchPrefix)
+		if !b.maySearch(site) {
+			return ""
+		}
 		return site
 	}
 	endpoint := b.siteConfig(ctx, current).searchEndpoint()
-	if endpoint != "" && !b.Bonbon() && !sameHost(endpoint, current) {
-		// Outside Bonbon mode a site you only visit must not name another host to hear what you type: that is for
-		// Bonbon mode, which the reader chose.
+	if sameHost(endpoint, current) {
+		b.ownSearch.Store(endpoint, true)
+	}
+	if !b.maySearch(endpoint) {
 		return ""
 	}
 	return endpoint
+}
+
+// maySearch says whether words may be sent to the search at endpoint. Outside Bonbon mode a site you only visit must
+// not name another host to hear what you type: that is for Bonbon mode, which the reader chose. A results page
+// remembers its search, so this is asked again there.
+func (b *Browser) maySearch(endpoint string) bool {
+	if endpoint == "" {
+		return false
+	}
+	_, own := b.ownSearch.Load(endpoint)
+	return own || b.Bonbon()
 }
 
 // sameHost says whether two addresses are on the same host and port.
@@ -117,6 +132,7 @@ type Browser struct {
 	bonbon     atomic.Bool     // Bonbon mode: markdown only, no looking further (see SetBonbon)
 	toc        tocCache        // the tables of contents of sites, for the arrows of pages (see toc.go)
 	siteCfg    siteConfigCache // the bonbon.json of sites, for their search (see siteconfig.go)
+	ownSearch  sync.Map        // search addresses seen on the host of the site that names them
 
 	// OnUpdate is told when the site says that the page a tab shows has changed (see live.go).
 	OnUpdate func(tabID int, pageURL string)
@@ -543,7 +559,7 @@ func (b *Browser) loadSearch(ctx context.Context, rawURL string) page.Page {
 	}
 	p.Kind, p.HTML, p.Source, p.Title = page.KindMarkdown, html, md, title
 	if prefix == searchPrefix {
-		if site != "" && b.Bonbon() {
+		if b.maySearch(site) {
 			p = b.withSiteResults(ctx, p, site, query, md, base)
 		} else if nav := jumpLinks(nil, md, false); nav != "" {
 			p.HTML = strings.Replace(p.HTML, "</h1>", "</h1>"+nav, 1)

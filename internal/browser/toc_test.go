@@ -102,8 +102,8 @@ func TestSlowTableOfContentsDoesNotHoldUpThePage(t *testing.T) {
 	}
 }
 
-// In Bonbon mode the words typed on a site that has a search (bonbon.json) also get that search's results, first,
-// and the results page remembers it for Reload.
+// The words typed on a site that has a search (bonbon.json) also get that search's results, first, and the results
+// page remembers it for Reload. In either mode.
 func TestSiteSearchResultsComeFirst(t *testing.T) {
 	var asked string
 	mux := http.NewServeMux()
@@ -151,7 +151,13 @@ func TestSiteSearchResultsComeFirst(t *testing.T) {
 	if p := b.Navigate(ctx, id, "go"); !strings.Contains(p.HTML, "A hit") {
 		t.Errorf("a new search from the results: %s", p.HTML)
 	}
-	// A site without a search gets the bookmarks alone, and so does a page outside Bonbon mode.
+	// The same outside Bonbon mode, for a search on the site's own host.
+	b.SetBonbon(false)
+	b.Navigate(ctx, id, srv.URL+"/blog/p.md")
+	if p := b.Navigate(ctx, id, "plain"); asked != "plain" || !strings.Contains(p.HTML, "A hit") {
+		t.Errorf("outside Bonbon mode (asked %q): %s", asked, p.HTML)
+	}
+	// A site without a search gets the bookmarks alone.
 	b.Navigate(ctx, id, srv.URL+"/other/p.md")
 	if p := b.Navigate(ctx, id, "rust"); strings.Contains(p.HTML, "site-results") || !strings.Contains(p.HTML, "Nothing found") {
 		t.Errorf("no site search: %s", p.HTML)
@@ -441,5 +447,40 @@ func TestSiteSearchOnAnotherHostNeedsBonbonMode(t *testing.T) {
 	defer b.SetBonbon(false)
 	if got := b.SiteSearchHost(ctx, id); got != strings.TrimPrefix(other.URL, "http://") {
 		t.Errorf("in Bonbon mode: %q", got)
+	}
+}
+
+// A results page made in Bonbon mode for a search on another host stops asking it when the mode is turned off.
+func TestSiteSearchOnAnotherHostStopsWithBonbonMode(t *testing.T) {
+	var asked []string
+	other := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		asked = append(asked, r.URL.Query().Get("q"))
+		w.Header().Set("Content-Type", "text/markdown")
+		w.Write([]byte("A hit\n"))
+	}))
+	defer other.Close()
+	mux := http.NewServeMux()
+	mux.HandleFunc("/.well-known/bonbon.json", func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte(`{"urlSearch": "` + other.URL + `/search"}`))
+	})
+	mux.HandleFunc("/p.md", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/markdown")
+		w.Write([]byte("# P\n"))
+	})
+	site := httptest.NewServer(mux)
+	defer site.Close()
+	b := New(history.Open(""), fetch.NewFetcher(nil, nil))
+	b.SetSearcher(func(ctx context.Context, q string) (string, error) { return "# Results\n\nNothing found.\n", nil })
+	id := b.NewTab()
+	ctx := context.Background()
+	b.SetBonbon(true)
+	defer b.SetBonbon(false)
+	b.Navigate(ctx, id, site.URL+"/p.md")
+	b.Navigate(ctx, id, "first")
+	b.SetBonbon(false)
+	b.Reload(ctx, id)
+	b.Navigate(ctx, id, "second")
+	if len(asked) != 1 || asked[0] != "first" {
+		t.Errorf("the other host heard %q", asked)
 	}
 }
