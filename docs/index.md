@@ -26,6 +26,7 @@ Plain text pages load fast, read well and are easy to keep, copy and hand to an 
 - **Tabs and history.** Tabs with their own history, restored on the next start. Back, Forward and Reload return you to where you were scrolling. History is itself a markdown page you can save.
 - **Private by default.** Logins for each site go in your system keychain and are sent only to that exact site. Nothing is sent to an AI service until you allow it.
 - **Open any .md file.** Double click a markdown file to read it. Save any page as a `.md` file, or copy its markdown in one click.
+- **Edit the page as it reads.** The **Visual** button in the edit bar shows the page the way it reads, with headings, pictures and tables drawn, and a formatting bar for bold, italic, links, lists, pictures and tables. You still edit the same markdown text, and **Raw** shows it. The line under the cursor shows its markdown.
 - **Preview as you write.** An optional live preview sits beside the editor, or below it, and follows what you type. A cheatsheet puts markdown syntax in the text with one click.
 - **Files next to your bookmarks.** Switch the side panel to the markdown and text files in your home folder. Pin a folder as the root, rename files and folders, and open a file in a tab.
 - **Your look.** Follows light and dark, with six color schemes, a full-width mode for big screens, and a button to float images left or right or center them.

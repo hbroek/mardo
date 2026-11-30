@@ -56,18 +56,17 @@ WRITE
 PRIVATE
 - No account, no ads, no tracking. Your bookmarks and settings stay on your device. Mardo is free and open source.
 
-**What's new (0.19.3)** (4000 max):
+**What's new (0.20.0)** (4000 max):
 ```
-- Sign in with a site: a site that offers OAuth signs you in with its own page, and Mardo keeps the sign-in safe. A bar on a page you cannot change offers "Sign in to edit".
-- Add and delete pages on a server that allows it, with the kinds of page the site names (a post, a wiki page) and a template to start from.
-- Saves, adds and deletes are never sent on when a server redirects them.
-- A magnifier and the site's name in the address bar show when the site's own search is on. A tap in the address bar selects the whole address.
-- Back and Forward remember the anchors you followed, and a long press lists the pages behind.
-- A tab menu, addresses for headings, and a bookmarks toolbar under Send to.
-- Signing in works on the phone, and a site's own search works in either mode. The address bar shows the search in either mode, and says when a sign-in needs https.
-- Markdown in a data: link keeps its relative links working.
+- Visual editor: a Visual button in the edit bar shows the page the way it reads while you edit the same markdown text. Pictures and tables are drawn, a formatting bar shows what the cursor is in and adds bold, italic, links, lists, pictures and tables, and {{page.title}} and other macros show their values. Raw goes back to the text.
+- A Site tab in the bookmarks panel shows the list a site names in its bonbon.json (mardo.navigator), in the open markdown bookmark format.
+- A table of contents (.opml) opens as a list of links.
+- A site's own search results show in either mode, and after you sign in, Mardo looks at the site again.
+- The console shows request and response bodies, with tokens hidden.
 - Fixes and polish.
 ```
+
+Previous (0.19.3): Sign in with a site (OAuth), "Sign in to edit", adding and deleting pages on a server that allows it, a magnifier for a site's search, anchors in Back and Forward, a tab menu, addresses for headings, and a bookmarks toolbar under Send to.
 
 Previous (0.18.0): Send to toolbar, pages that reload when the site says they changed, data: addresses, nested front matter.
 Previous (0.17.0): Bonbon mode, arrows from a site's table of contents, site search, page styles, and front matter macros. Before that (0.16.0): find in page, live preview, a cheatsheet, footnotes, and Back and Forward buttons.
