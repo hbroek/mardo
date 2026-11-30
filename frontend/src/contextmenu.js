@@ -87,7 +87,7 @@ export function initContextMenu(host) {
     };
 
     content.addEventListener('contextmenu', (e) => {
-        if (e.target.closest('textarea, input, select, .copy-bar')) return; // fields keep Cut, Copy and Paste
+        if (e.target.closest('textarea, input, select, .cm-editor, .copy-bar')) return; // fields (and the visual editor) keep Cut, Copy and Paste
         const p = host.page();
         const link = e.target.closest('a[href]');
         const href = link && !link.getAttribute('href').startsWith('#') ? link.href : '';

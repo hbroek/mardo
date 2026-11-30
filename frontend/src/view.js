@@ -126,7 +126,7 @@ export function source(p, ed) {
     area.addEventListener('keydown', onKey);
     const visual = visualEditor(area, onKey, ed.preview);
     const changed = ed.draft !== p.source;
-    sheet.button.dataset.needsRaw = ''; // the cheatsheet puts syntax in the text box, which the visual editor hides
+    for (const b of [sheet.button, ...(split?.buttons ?? [])]) b.dataset.needsRaw = ''; // Raw mode only: the visual editor is its own preview // the cheatsheet puts syntax in the text box, which the visual editor hides
     const wrap = el('div', {className: 'source-wrap editing'},
         el('div', {className: 'edit-bar'},
             el('button', {type: 'button', className: 'primary', textContent: ed.saving ? 'Saving\u2026' : 'Save', disabled: ed.saving, onclick: ed.onSave}),

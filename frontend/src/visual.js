@@ -100,6 +100,33 @@ function frontMatterEnd(doc) {
 }
 const FRONT = Decoration.line({attributes: {class: 'cm-front'}});
 
+// Macros: {{page.title}} shows the page's own front matter value, as the page will, away from the cursor's line.
+// The keys are read the way the renderer reads them (lower case, nested ones as source.url).
+const MACRO = /\{\{\s*page\.([A-Za-z0-9_.-]+)\s*\}\}/g;
+class Macro extends WidgetType {
+    constructor(value, source) { super(); this.value = value; this.source = source; }
+    eq(o) { return o.value === this.value && o.source === this.source; }
+    toDOM() { return Object.assign(document.createElement('span'), {className: 'cm-macro', textContent: this.value, title: this.source}); }
+}
+function frontValues(doc, end) {
+    const meta = {};
+    const parents = [];
+    for (let n = 2; n <= doc.lineAt(end).number - 1; n++) {
+        const line = doc.line(n).text;
+        if (!/^[ \t]*[A-Za-z0-9_][A-Za-z0-9_-]*:(\s|$)/.test(line)) continue;
+        const indent = line.length - line.trimStart().length;
+        while (parents.length && parents[parents.length - 1].indent >= indent) parents.pop();
+        const at = line.indexOf(':');
+        let name = line.slice(0, at).trim().toLowerCase();
+        if (parents.length) name = `${parents[parents.length - 1].key}.${name}`;
+        let v = line.slice(at + 1).trim();
+        if (v.length >= 2 && (v[0] === '"' || v[0] === "'") && v[v.length - 1] === v[0]) v = v.slice(1, -1);
+        meta[name] = v;
+        if (v === '') parents.push({indent, key: name});
+    }
+    return meta;
+}
+
 const touched = StateField.define({
     create: () => false,
     update: (v, tr) => v || tr.isUserEvent('select') || tr.isUserEvent('input') || tr.isUserEvent('delete') || tr.isUserEvent('move'),
@@ -153,6 +180,20 @@ function decorate(view) {
                 }
             },
         });
+    }
+    if (frontEnd >= 0) {
+        const meta = frontValues(state.doc, frontEnd);
+        for (const {from, to} of view.visibleRanges) {
+            for (let p = from; p <= to;) {
+                const l = state.doc.lineAt(p);
+                p = l.to + 1;
+                if (l.from <= frontEnd || active.has(l.number) || !l.text.includes('{{')) continue;
+                for (const m of l.text.matchAll(MACRO)) {
+                    const value = meta[m[1].toLowerCase()];
+                    if (value) items.push({from: l.from + m.index, to: l.from + m.index + m[0].length, deco: Decoration.replace({widget: new Macro(value, m[0])})});
+                }
+            }
+        }
     }
     const range = (it) => (it.block ? it.deco.range(it.from) : it.deco.range(it.from, it.to));
     const hidden = items.filter((it) => it.deco.spec.widget || it.deco === HIDE); // what is replaced: the cursor steps over these, never into them
@@ -210,7 +251,7 @@ function tableDecorations(state) {
     syntaxTree(state).iterate({
         enter(node) {
             if (node.name !== 'Table') return undefined;
-            if (!(frontEnd >= 0 && node.from <= frontEnd) && !places.some((r) => r.from <= node.to && r.to >= node.from)) {
+            if (!(frontEnd >= 0 && node.from <= frontEnd) && !places.some((r) => r.from <= node.to && r.to >= node.from && !(r.from < node.from && r.to > node.to))) { // a selection that runs across the whole table leaves it drawn
                 ranges.push(Decoration.replace({widget: new TableWidget(state.doc.sliceString(node.from, node.to)), block: true}).range(node.from, node.to));
             }
             return false;
@@ -280,15 +321,38 @@ const link = (view) => done(view, view.state.changeByRange((r) => {
     return {changes: {from: r.from, to: r.to, insert: `[${label}](https://)`}, range: EditorSelection.range(start, start + 8)};
 }));
 
-/** A horizontal rule on a line of its own, with a blank line each side (text right above --- would make it a heading). */
-const rule = (view) => {
+/**
+ * Puts a block (a rule, a table) on lines of its own, with a blank line each side: text right above --- would make it
+ * a heading, and a table wants to start a paragraph. `select` is [from, to] inside the text to leave selected.
+ */
+const insertBlock = (view, text, select = null) => {
     const line = view.state.doc.lineAt(view.state.selection.main.head);
     const empty = line.text.trim() === '';
-    const above = line.number > 1 && view.state.doc.line(line.number - 1).text.trim() !== ''; // text right above --- would make it a heading
-    const insert = empty ? (above ? '\n---\n\n' : '---\n\n') : '\n\n---\n\n';
+    const above = line.number > 1 && view.state.doc.line(line.number - 1).text.trim() !== '';
+    const lead = empty ? (above ? '\n' : '') : '\n\n';
     const from = empty ? line.from : line.to;
-    return done(view, {changes: {from, to: line.to, insert}, selection: {anchor: from + insert.length}});
+    const insert = `${lead}${text}\n\n`;
+    const start = from + lead.length;
+    return done(view, {changes: {from, to: line.to, insert}, selection: select ? EditorSelection.range(start + select[0], start + select[1]) : {anchor: from + insert.length}});
 };
+const rule = (view) => insertBlock(view, '---');
+
+/** The markdown of an empty table: a header row of Column 1…, the divider and `rows` rows to fill in. */
+export function tableText(columns, rows) {
+    const cells = (f) => `| ${Array.from({length: columns}, (_, i) => f(i)).join(' | ')} |`;
+    return [cells((i) => `Column ${i + 1}`), cells(() => '---'), ...Array.from({length: rows}, () => cells(() => ' '))].join('\n');
+}
+/** The table button's insert: the first header is left selected, to be typed over. */
+const table = (columns, rows) => (view) => insertBlock(view, tableText(columns, rows), [2, 10]);
+
+/** ![alt](https://): the selection is the alt text, and the address is left selected to be typed over. */
+const image = (view) => done(view, view.state.changeByRange((r) => {
+    const text = view.state.doc.sliceString(r.from, r.to);
+    if (/^https?:\/\/\S+$/.test(text)) return {changes: {from: r.from, to: r.to, insert: `![image](${text})`}, range: EditorSelection.range(r.from + 2, r.from + 7)};
+    const alt = text || 'image';
+    const start = r.from + alt.length + 4;
+    return {changes: {from: r.from, to: r.to, insert: `![${alt}](https://)`}, range: EditorSelection.range(start, start + 8)};
+}));
 
 const ANY_MARKER = /^(#{1,6} |[-*+] (\[[ xX]\] )?|\d+\. |> )/;
 const KINDS = {
@@ -331,12 +395,14 @@ const BUTTONS = [
     ['S', 'Strikethrough', wrap('~~', '~~', 'gone'), inside(['Strikethrough'])],
     ['</>', 'Code', wrap('`', '`', 'code'), inside(['InlineCode'])],
     ['Link', 'Link (Cmd/Ctrl+K)', link, inside(['Link'])],
+    ['Image', 'Image: ![alt](address)', image, inside(['Image'])],
     ['|'],
     ['Text', 'Normal text', lineKind('normal'), plainLine],
     ['H1', 'Heading 1', lineKind('h1'), lineIs(KINDS.h1[0])], ['H2', 'Heading 2', lineKind('h2'), lineIs(KINDS.h2[0])], ['H3', 'Heading 3', lineKind('h3'), lineIs(KINDS.h3[0])],
     ['|'],
     ['• List', 'Bullet list', lineKind('bullet'), lineIs(KINDS.bullet[0])], ['1. List', 'Numbered list', lineKind('number'), lineIs(KINDS.number[0])],
     ['☐ Tasks', 'Task list', lineKind('task'), lineIs(KINDS.task[0])], ['❝', 'Quote', lineKind('quote'), lineIs(KINDS.quote[0])], ['―', 'Horizontal rule', rule],
+    ['Table', 'Insert a table\u2026', null, inside(['Table'])], // opens the little wizard
 ];
 
 /**
@@ -386,13 +452,52 @@ export function visualEditor(area, onKey, render = null) {
         showActive(view.state);
     }
 
+
+    // The table wizard: how many columns and rows, under the Table button.
+    const wizard = document.createElement('form');
+    wizard.className = 'visual-wizard';
+    wizard.hidden = true;
+    wizard.setAttribute('aria-label', 'Insert a table');
+    const field = (name, label, value, max) => {
+        const input = Object.assign(document.createElement('input'), {type: 'number', min: 1, max, value, name, inputMode: 'numeric'});
+        const l = document.createElement('label');
+        l.append(label, input);
+        return [l, input];
+    };
+    const [colsLabel, cols] = field('columns', 'Columns', 3, 12);
+    const [rowsLabel, rows] = field('rows', 'Rows below the header', 2, 50);
+    const insertBtn = Object.assign(document.createElement('button'), {type: 'submit', textContent: 'Insert', className: 'primary'});
+    const cancelBtn = Object.assign(document.createElement('button'), {type: 'button', textContent: 'Cancel'});
+    wizard.append(colsLabel, rowsLabel, insertBtn, cancelBtn);
+    host.append(wizard);
+    const clamp = (input, max) => Math.min(max, Math.max(1, Math.round(Number(input.value)) || 1));
+    const closeWizard = (refocus = true) => { wizard.hidden = true; document.removeEventListener('mousedown', outside, true); if (refocus && view) view.focus(); };
+    const outside = (e) => { if (!wizard.contains(e.target) && !e.target.closest?.('.visual-bar')) closeWizard(false); };
+    function toggleWizard(anchor) {
+        if (!wizard.hidden) return closeWizard();
+        wizard.style.left = `${Math.max(4, anchor.offsetLeft)}px`;
+        wizard.style.top = `${bar.offsetHeight + 2}px`;
+        wizard.hidden = false;
+        document.addEventListener('mousedown', outside, true);
+        cols.focus();
+        cols.select();
+    }
+    wizard.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const n = clamp(cols, 12), r = clamp(rows, 50);
+        closeWizard(false);
+        if (view) table(n, r)(view);
+    });
+    cancelBtn.addEventListener('click', () => closeWizard());
+    wizard.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); closeWizard(); } });
+
     const marked = []; // [button, active(state)], for showing what the cursor is in
     for (const [label, title, run, active] of BUTTONS) {
         if (label === '|') { bar.append(Object.assign(document.createElement('span'), {className: 'visual-sep'})); continue; }
         const b = Object.assign(document.createElement('button'), {type: 'button', textContent: label, title});
         b.setAttribute('aria-label', title.replace(/ \(.*\)$/, ''));
         b.addEventListener('mousedown', (e) => e.preventDefault()); // keep the selection in the text
-        b.addEventListener('click', () => { if (view) run(view); });
+        b.addEventListener('click', () => { if (!view) return; if (run) run(view); else toggleWizard(b); });
         bar.append(b);
         if (active) marked.push([b, active]);
     }
@@ -418,12 +523,14 @@ export function visualEditor(area, onKey, render = null) {
     let on = false;
     function show(next, focus = true) {
         on = next;
+        if (!on) closeWizard(false);
         if (on) { mount(); area.hidden = true; host.hidden = false; } else { view?.destroy(); view = null; host.hidden = true; area.hidden = false; }
         button.textContent = on ? 'Raw' : 'Visual';
         button.title = on ? 'Show the markdown text' : 'Show the page as it reads, still editing the same text';
         button.setAttribute('aria-pressed', String(on));
         button.classList.toggle('on', on);
-        for (const sibling of button.parentNode?.querySelectorAll('[data-needs-raw]') ?? []) sibling.hidden = on; // the cheatsheet works on the text box
+        for (const sibling of button.parentNode?.querySelectorAll('[data-needs-raw]') ?? []) sibling.classList.toggle('visual-hidden', on); // the cheatsheet and the preview are for the text box
+        host.parentNode?.classList.toggle('visual-on', on); // the preview pane goes too
         if (focus) area.focus();
     }
     button.addEventListener('click', () => { setPref(!on); show(!on); });
