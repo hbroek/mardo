@@ -1082,3 +1082,10 @@ html.phone .visual-edit { font-size: 16px; }
 .visual-edit .cm-image { display: inline-block; max-width: 100%; vertical-align: bottom; }
 .visual-edit .cm-image img { display: block; max-width: 100%; max-height: 420px; border-radius: 4px; }
 .visual-edit .cm-image-missing { color: var(--muted); font-size: 0.9em; padding: 2px 8px; border: 1px dashed var(--border); border-radius: 4px; }
+
+.visual-edit .cm-tablerow { font-family: var(--mono); font-size: 0.9em; background: var(--code-bg); padding: 0 8px; }
+.visual-edit .cm-table { margin: 0.3em 0; overflow-x: auto; }
+.visual-edit .cm-table-pending { font-family: var(--mono); font-size: 0.9em; white-space: pre; color: var(--muted); }
+.visual-edit .cm-table table { display: table; border-collapse: collapse; } /* the page's own rule makes a table a block, which splits its header from its rows */
+.visual-edit .cm-table th, .visual-edit .cm-table td { border: 1px solid var(--border); padding: 4px 10px; text-align: left; }
+.visual-edit .cm-table th { background: var(--code-bg); font-weight: 700; }

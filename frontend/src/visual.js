@@ -83,7 +83,7 @@ const mark = (cls) => Decoration.mark({class: cls});
 const BLOCK = {
     ATXHeading1: line('cm-h1'), ATXHeading2: line('cm-h2'), ATXHeading3: line('cm-h3'),
     ATXHeading4: line('cm-h4'), ATXHeading5: line('cm-h5'), ATXHeading6: line('cm-h6'),
-    Blockquote: line('cm-quote'), FencedCode: line('cm-fence'),
+    Blockquote: line('cm-quote'), FencedCode: line('cm-fence'), Table: line('cm-tablerow'),
 };
 const INLINE = {
     StrongEmphasis: mark('cm-strong'), Emphasis: mark('cm-em'), InlineCode: mark('cm-code'),
@@ -175,6 +175,69 @@ const afterMarks = EditorState.transactionFilter.of((tr) => {
     // keep the column the reader is moving along, or the next Up or Down would carry on from the marker's width
     return [tr, {selection: EditorSelection.create([EditorSelection.cursor(line.from + m[0].length, sel.assoc, undefined, sel.goalColumn)])}];
 });
+
+// Tables: a real table where the text is a table, away from the cursor. Several lines replaced at once is a block
+// decoration, which has to come from the editor state (not from the plugin above). The cell text is rendered by the
+// app's renderer, so bold, links and pictures in cells are right. With the cursor in the table its text shows.
+const tableHtml = new Map(); // markdown of a table -> Promise of its html
+function renderTable(markdown) {
+    if (!tableHtml.has(markdown)) tableHtml.set(markdown, Promise.resolve(resolveImage(markdown)).catch(() => ''));
+    return tableHtml.get(markdown);
+}
+class TableWidget extends WidgetType {
+    constructor(markdown) { super(); this.markdown = markdown; }
+    eq(o) { return o.markdown === this.markdown; }
+    toDOM(view) {
+        const box = Object.assign(document.createElement('div'), {className: 'cm-table markdown'});
+        box.textContent = this.markdown; // until the table is drawn: its text, so nothing blinks away
+        box.classList.add('cm-table-pending');
+        renderTable(this.markdown).then((html) => {
+            if (!html) return;
+            box.classList.remove('cm-table-pending');
+            box.innerHTML = html;
+            view.requestMeasure();
+        });
+        box.addEventListener('click', (e) => { if (e.target.closest?.('a')) e.preventDefault(); }); // a link in a cell is not followed from the editor
+        return box;
+    }
+    ignoreEvent() { return false; }
+}
+function tableDecorations(state) {
+    if (!resolveImage) return Decoration.none;
+    const frontEnd = frontMatterEnd(state.doc);
+    const places = state.field(touched) ? state.selection.ranges : [];
+    const ranges = [];
+    syntaxTree(state).iterate({
+        enter(node) {
+            if (node.name !== 'Table') return undefined;
+            if (!(frontEnd >= 0 && node.from <= frontEnd) && !places.some((r) => r.from <= node.to && r.to >= node.from)) {
+                ranges.push(Decoration.replace({widget: new TableWidget(state.doc.sliceString(node.from, node.to)), block: true}).range(node.from, node.to));
+            }
+            return false;
+        },
+    });
+    return Decoration.set(ranges, true);
+}
+const tables = StateField.define({
+    create: (state) => tableDecorations(state),
+    update: (value, tr) => (tr.docChanged || tr.selection || tr.startState.field(touched) !== tr.state.field(touched) ? tableDecorations(tr.state) : value),
+    provide: (f) => EditorView.decorations.from(f), // not atomic: Up and Down can enter a table, which then shows its text
+});
+
+/** Up or Down from the line next to a drawn table goes into it (the editor would step over a drawn block), so its text shows. */
+const intoTable = (dir) => (view) => {
+    const {state} = view;
+    const sel = state.selection.main;
+    if (!sel.empty) return false;
+    const n = state.doc.lineAt(sel.head).number + dir;
+    if (n < 1 || n > state.doc.lines) return false;
+    const next = state.doc.line(n);
+    let hit = null;
+    state.field(tables).between(next.from, next.to, (from, to, value) => { if (value.spec.block && from <= next.from && to >= next.to) hit = {from, to}; });
+    if (!hit) return false;
+    view.dispatch({selection: {anchor: dir > 0 ? hit.from : hit.to}, userEvent: 'select', scrollIntoView: true});
+    return true;
+};
 
 const liveMarkdown = ViewPlugin.fromClass(class {
     constructor(view) { this.set(decorate(view)); }
@@ -282,6 +345,7 @@ const BUTTONS = [
  */
 export function visualEditor(area, onKey, render = null) {
     sources.clear();
+    tableHtml.clear();
     resolveImage = render; // renders markdown the way the page will (the preview), so pictures get their real addresses
     const host = document.createElement('div');
     host.className = 'visual-edit';
@@ -302,8 +366,9 @@ export function visualEditor(area, onKey, render = null) {
             state: EditorState.create({
                 doc: area.value,
                 extensions: [
-                    EditorView.lineWrapping, drawSelection(), markdown({base: markdownLanguage}), touched, liveMarkdown, steppedOver, afterMarks,
+                    EditorView.lineWrapping, drawSelection(), markdown({base: markdownLanguage}), touched, tables, liveMarkdown, steppedOver, afterMarks,
                     keymap.of([
+                        {key: 'ArrowDown', run: intoTable(1)}, {key: 'ArrowUp', run: intoTable(-1)},
                         {key: 'Mod-b', run: wrap('**', '**', 'bold', {alone: '*'})}, {key: 'Mod-i', run: wrap('*', '*', 'italic', {alone: '*'})}, {key: 'Mod-k', run: link},
                         ...defaultKeymap, indentWithTab,
                     ]),
