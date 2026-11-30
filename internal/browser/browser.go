@@ -413,6 +413,9 @@ func (b *Browser) loadPage(ctx context.Context, rawURL string, versions bool) pa
 	if p.CanAdd {
 		p.NewPages = b.newPages(ctx, p.URL)
 	}
+	if p.Kind == page.KindMarkdown {
+		p.NavigatorURL = b.siteConfig(ctx, p.URL).navigatorURL()
+	}
 	return p
 }
 

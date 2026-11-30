@@ -36,18 +36,19 @@ type Page struct {
 	Status        int       `json:"status"`
 	ContentType   string    `json:"contentType"`
 	Title         string    `json:"title"`
-	HTML          string    `json:"html"`       // sanitized, links resolved (markdown only)
-	Source        string    `json:"source"`     // raw markdown (markdown only)
-	Links         []Link    `json:"links"`      // fallback only
-	Favicon       string    `json:"favicon"`    // the icon the page names in its front matter (favicon:), as a full address
-	MarkdownOf    string    `json:"markdownOf"` // set when this is the .md version of an HTML page: that page's address
-	Negotiated    bool      `json:"negotiated"` // this address answered with markdown because it was asked to; it has a web page too
-	OwnAddress    string    `json:"ownAddress"` // the address of this page under the name the site asks for (bonbon.json, cname)
-	EditURL       string    `json:"editUrl"`    // where the markdown can be saved with PUT, when the server allows it
-	CanAdd        bool      `json:"canAdd"`     // the server lets a new page be added here (Allow: POST)
-	NewPages      []NewPage `json:"newPages"`   // what can be added here (bonbon.json, mardo.newPages), when CanAdd
-	CanDelete     bool      `json:"canDelete"`  // the server lets this page be removed (Allow: DELETE)
-	ETag          string    `json:"etag"`       // the version loaded, sent back as If-Match
+	HTML          string    `json:"html"`         // sanitized, links resolved (markdown only)
+	Source        string    `json:"source"`       // raw markdown (markdown only)
+	Links         []Link    `json:"links"`        // fallback only
+	Favicon       string    `json:"favicon"`      // the icon the page names in its front matter (favicon:), as a full address
+	MarkdownOf    string    `json:"markdownOf"`   // set when this is the .md version of an HTML page: that page's address
+	Negotiated    bool      `json:"negotiated"`   // this address answered with markdown because it was asked to; it has a web page too
+	OwnAddress    string    `json:"ownAddress"`   // the address of this page under the name the site asks for (bonbon.json, cname)
+	EditURL       string    `json:"editUrl"`      // where the markdown can be saved with PUT, when the server allows it
+	CanAdd        bool      `json:"canAdd"`       // the server lets a new page be added here (Allow: POST)
+	NewPages      []NewPage `json:"newPages"`     // what can be added here (bonbon.json, mardo.newPages), when CanAdd
+	CanDelete     bool      `json:"canDelete"`    // the server lets this page be removed (Allow: DELETE)
+	NavigatorURL  string    `json:"navigatorUrl"` // a list of bookmarks the site offers for its side panel (bonbon.json, mardo.navigator)
+	ETag          string    `json:"etag"`         // the version loaded, sent back as If-Match
 	Error         string    `json:"error"`
 	Submitted     bool      `json:"submitted"`     // a save the server accepted but has not applied (a review queue); the page is still the old text
 	SubmittedNote string    `json:"submittedNote"` // what the server said about it

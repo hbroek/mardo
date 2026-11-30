@@ -44,6 +44,7 @@
             <div class="seg" id="panel-modes" role="tablist" aria-label="Show" hidden>
                 <button type="button" id="mode-bookmarks" role="tab" aria-selected="true" title="Bookmarks">Bookmarks</button>
                 <button type="button" id="mode-files" role="tab" aria-selected="false" title="Markdown and text files in your home folder">Files</button>
+                <button type="button" id="mode-site" role="tab" aria-selected="false" title="The list of links this site offers" hidden>Site</button>
             </div>
             <span class="spacer"></span>
             <button type="button" id="files-refresh" class="files-only" title="Reload the file list" aria-label="Reload the file list"><svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.5-5.8M20 4v5h-5"/></svg></button>
@@ -52,6 +53,7 @@
             <button type="button" id="bookmarks-close" title="Hide bookmarks (Ctrl/Cmd+B)">&times;</button>
         </div>
         <div id="bookmarks-tree" role="tree" aria-label="Bookmarks"></div>
+        <div id="navigator-tree" role="tree" aria-label="Links this site offers" hidden></div>
         <div id="files-root" hidden></div>
         <div id="files-tree" role="tree" aria-label="Files in your home folder" hidden></div>
         <!-- The bookmark tools live in the Bookmarks menu, which presses these buttons; only the gear stays in the panel. -->

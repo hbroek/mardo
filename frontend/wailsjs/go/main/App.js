@@ -206,6 +206,10 @@ export function NavigateAsIs(arg1, arg2) {
   return window['go']['main']['App']['NavigateAsIs'](arg1, arg2);
 }
 
+export function Navigator(arg1) {
+  return window['go']['main']['App']['Navigator'](arg1);
+}
+
 export function NetworkLog() {
   return window['go']['main']['App']['NetworkLog']();
 }

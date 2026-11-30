@@ -1104,3 +1104,9 @@ html.phone .visual-edit { font-size: 16px; }
 .edit-split.visual-on .edit-preview, .edit-split.visual-on .edit-divider { display: none !important; }
 .edit-split.visual-on.previewing .visual-edit { flex: 1 1 100%; }
 .visual-edit .cm-macro { color: inherit; }
+
+/* the Site view of the side panel */
+#bookmarks-panel[data-mode="site"] .bm-only, #bookmarks-panel[data-mode="site"] .files-only { display: none; }
+#navigator-tree { flex: 1; overflow: auto; padding: 4px 0; font-size: 0.9em; }
+#navigator-tree[hidden] { display: none; }
+#navigator-tree .tree-note { padding: 4px 8px; color: var(--muted); }

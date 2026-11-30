@@ -111,6 +111,8 @@ export function Navigate(arg1:number,arg2:string):Promise<page.Page>;
 
 export function NavigateAsIs(arg1:number,arg2:string):Promise<page.Page>;
 
+export function Navigator(arg1:string):Promise<Array<core.NavItem>>;
+
 export function NetworkLog():Promise<Array<fetch.Entry>>;
 
 export function NewTab():Promise<number>;

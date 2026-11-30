@@ -3,6 +3,8 @@ package browser
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"net/http"
 	"net/url"
 	"path"
@@ -25,7 +27,9 @@ type SiteConfig struct {
 
 	// Mardo holds what only Mardo reads, apart from the keys Bonbon defines.
 	Mardo struct {
-		NewPages []NewPageConfig `json:"newPages"` // the kinds of page the site lets a reader add, for its menus and templates
+		NewPages  []NewPageConfig `json:"newPages"`  // the kinds of page the site lets a reader add, for its menus and templates
+		Navigator string          `json:"navigator"` // a bookmark list in the open markdown bookmark format, shown in the side panel
+		Navigor   string          `json:"navigor"`   // the same, as it was first spelled
 	} `json:"mardo"`
 
 	url string // where it was read from; relative addresses in it are relative to it
@@ -272,4 +276,48 @@ func (b *Browser) readTemplate(ctx context.Context, cfg *SiteConfig, ref string)
 		return ""
 	}
 	return string(res.Body)
+}
+
+// navigatorURL is the address of the site's navigator (mardo.navigator in bonbon.json, also read as navigor), a
+// markdown list of bookmarks, or "" when the site names none. It may be on another host; it is an http or https address.
+func (c *SiteConfig) navigatorURL() string {
+	if c == nil {
+		return ""
+	}
+	ref := strings.TrimSpace(c.Mardo.Navigator)
+	if ref == "" {
+		ref = strings.TrimSpace(c.Mardo.Navigor)
+	}
+	base, err := url.Parse(c.url)
+	if ref == "" || err != nil {
+		return ""
+	}
+	u, err := base.Parse(ref)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+		return ""
+	}
+	return u.String()
+}
+
+const maxNavigator = 1 << 20
+
+// Navigator is the text of a navigator list (see SiteConfig.navigatorURL). A list that is not there, or is large, is an error.
+func (b *Browser) Navigator(ctx context.Context, rawURL string) (string, error) {
+	u, err := url.Parse(rawURL)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+		return "", errors.New("the navigator is not a web address")
+	}
+	ctx, cancel := context.WithTimeout(ctx, 3*tocTimeout)
+	defer cancel()
+	res, err := b.fetcher.Get(ctx, u.String())
+	if err != nil {
+		return "", err
+	}
+	if res.Status != http.StatusOK {
+		return "", fmt.Errorf("the navigator answered %d", res.Status)
+	}
+	if len(res.Body) > maxNavigator {
+		return "", errors.New("the navigator is too large")
+	}
+	return string(res.Body), nil
 }

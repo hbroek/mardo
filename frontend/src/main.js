@@ -9,7 +9,7 @@ import {svgIcon} from './icons.js';
 import {initConsole, toggleConsole} from './console.js';
 import {initBookmarks, openBookmark, openFolder as openBookmarkFolder} from './bookmarks.js';
 import {initMarkBar, setMarkBar, markBarShown, render as renderMarkBar} from './markbar.js';
-import {initPanel, panelShortcut, refreshPanel, togglePanel} from './bookmarkpanel.js';
+import {initPanel, panelShortcut, refreshPanel, togglePanel, offerNavigator} from './bookmarkpanel.js';
 import {initStorage} from './storage.js';
 import {initTagging} from './tagging.js';
 import {initOrganize} from './organize.js';
@@ -400,6 +400,7 @@ function render() {
     const p = currentPage();
     syncSendBar();
     syncFavicon(p);
+    offerNavigator(p?.kind === 'markdown' ? p.navigatorUrl : '');
     const noBody = p?.kind === 'markdown' && hasNoBody(p.source); // only front matter: nothing to read, so show its source
     const showSource = (active?.showSource ?? false) || noBody;
     sourceBtn.disabled = p?.kind !== 'markdown';

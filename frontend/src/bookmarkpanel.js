@@ -10,6 +10,7 @@ import {openTagging} from './tagging.js';
 import {openOrganize} from './organize.js';
 import {popupMenu} from './contextmenu.js';
 import {initFiles, refreshFiles, focusFiles} from './filepanel.js';
+import {initNavigator, showNavigator} from './navigator.js';
 
 const $ = (id) => document.getElementById(id);
 const panel = $('bookmarks-panel');
@@ -18,7 +19,10 @@ const toggle = $('bookmarks-toggle');
 const message = $('bookmarks-msg');
 const filesTree = $('files-tree');
 
-let mode = 'bookmarks'; // what the panel shows: 'bookmarks' or 'files' (the latter only on a computer)
+let mode = 'bookmarks'; // what the panel shows: 'bookmarks', 'files' (only on a computer) or 'site' (the list the page's site offers)
+let navUrl = '';         // the list the page in front offers, or ''
+let wantSite = false;    // the panel was left on the site's list: it comes back when a site offers one
+const navTree = $('navigator-tree');
 
 let visible = false;
 let open = new Set();     // ids of expanded folders
@@ -183,6 +187,7 @@ tree.addEventListener('keydown', onTreeKey);
 export async function refreshPanel() {
     if (!visible) return;
     if (mode === 'files') return refreshFiles();
+    if (mode === 'site') return showNavigator(navUrl);
     try {
         const folders = (await BookmarkFolders()) ?? [];
         const children = new Map();
@@ -236,18 +241,40 @@ export async function refreshPanel() {
 }
 
 /** Switches the panel between the bookmarks and the files of the home folder. */
-function setMode(next) {
+function setMode(next, remember = true) {
     mode = next;
+    if (remember) wantSite = next === 'site';
     panel.dataset.mode = mode;
-    tree.hidden = mode === 'files';
+    tree.hidden = mode !== 'bookmarks';
     filesTree.hidden = mode !== 'files';
-    for (const id of ['bookmarks', 'files']) {
+    navTree.hidden = mode !== 'site';
+    for (const id of ['bookmarks', 'files', 'site']) {
         const tab = $(`mode-${id}`);
         tab.setAttribute('aria-selected', String(id === mode));
         tab.classList.toggle('on', id === mode);
     }
-    stored('panel.mode', mode);
+    if (remember) stored('panel.mode', mode);
     return refreshPanel();
+}
+
+/** The tabs of the panel: Files on a computer, Site when the page in front names a list; a tab for one thing only is not drawn. */
+function syncTabs() {
+    const files = !hasDocuments();
+    $('mode-files').hidden = !files;
+    $('mode-site').hidden = !navUrl;
+    $('panel-modes').hidden = !(files || navUrl);
+    $('panel-title').hidden = !$('panel-modes').hidden;
+}
+
+/** The page in front offers the list at `url`, or none (''). Called whenever a page is shown. */
+export function offerNavigator(url) {
+    url = url || '';
+    if (url === navUrl) return;
+    navUrl = url;
+    syncTabs();
+    if (!navUrl && mode === 'site') { setMode('bookmarks', false); return; } // this page has none: the choice is kept for the next that does
+    if (navUrl && mode === 'site') showNavigator(navUrl);
+    else if (navUrl && wantSite) setMode('site', false);
 }
 
 export function togglePanel(show = !visible) {
@@ -442,11 +469,13 @@ export function initPanel(openUrl, changed = () => {}) {
     // Files are listed from the computer's home folder, which a phone's app does not have.
     if (!hasDocuments()) {
         initFiles(openUrl);
-        $('panel-modes').hidden = false;
-        $('panel-title').hidden = true;
-        $('mode-bookmarks').addEventListener('click', () => setMode('bookmarks'));
         $('mode-files').addEventListener('click', () => setMode('files'));
         if (stored('panel.mode') === 'files') setMode('files'); // visible is still false here, so nothing is listed yet
     }
+    initNavigator(openUrl);
+    wantSite = stored('panel.mode') === 'site';
+    $('mode-bookmarks').addEventListener('click', () => setMode('bookmarks'));
+    $('mode-site').addEventListener('click', () => setMode('site'));
+    syncTabs();
     if (stored('bookmarks.visible') === '1') togglePanel(true);
 }
