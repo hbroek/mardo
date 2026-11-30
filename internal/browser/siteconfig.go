@@ -279,7 +279,7 @@ func (b *Browser) readTemplate(ctx context.Context, cfg *SiteConfig, ref string)
 }
 
 // navigatorURL is the address of the site's navigator (mardo.navigator in bonbon.json, also read as navigor), a
-// markdown list of bookmarks, or "" when the site names none. It may be on another host; it is an http or https address.
+// markdown list of bookmarks, or "" when the site names none. It is an http or https address on the site of the bonbon.json.
 func (c *SiteConfig) navigatorURL() string {
 	if c == nil {
 		return ""
@@ -294,6 +294,9 @@ func (c *SiteConfig) navigatorURL() string {
 	}
 	u, err := base.Parse(ref)
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+		return ""
+	}
+	if u.Scheme != base.Scheme || u.Host != base.Host { // the site's own: a list on another host would be fetched with whatever login is kept for it, and could point at the reader's own network
 		return ""
 	}
 	return u.String()

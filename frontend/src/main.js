@@ -512,7 +512,7 @@ async function addPage(i = 0) {
     const kind = addKinds()[i];
     if (!kind) return;
     const tab = await openTab();
-    tab.page = {kind: 'markdown', url: NEW_DOC, title: `New ${kind.name}`, html: '', source: '', editUrl: NEW_DOC, etag: '', addTo: from.url, addName: kind.name, canBack: false, canForward: false};
+    tab.page = {kind: 'markdown', url: NEW_DOC, title: `New ${kind.name}`, html: '', source: '', editUrl: NEW_DOC, etag: '', addTo: from.url, addName: kind.name, navigatorUrl: from.navigatorUrl, canBack: false, canForward: false};
     tab.showSource = true;
     tab.draft = kind.template;
     tab.editFromRendered = false;

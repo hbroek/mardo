@@ -23,7 +23,10 @@ func TestNavigatorURL(t *testing.T) {
 		{nil, ""},
 		{cfg("", ""), ""},
 		{cfg("/nav.md", ""), "https://x.test/nav.md"},
-		{cfg("", "https://other.test/list.md"), "https://other.test/list.md"},
+		{cfg("", "/list.md"), "https://x.test/list.md"},
+		{cfg("https://other.test/list.md", ""), ""},
+		{cfg("http://x.test/list.md", ""), ""},
+		{cfg("http://127.0.0.1:8080/", ""), ""},
 		{cfg("javascript:alert(1)", ""), ""},
 		{cfg("file:///etc/passwd", ""), ""},
 	} {
