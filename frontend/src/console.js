@@ -106,8 +106,20 @@ function renderDetail() {
         e.error ? el('p', {className: 'net-error', textContent: e.error}) : '',
         headerTable('Request headers', e.reqHeaders),
         e.status ? headerTable('Response headers', e.respHeaders) : '',
+        bodySection('Request body', e.reqBody),
+        bodySection('Response body', e.respBody, e.bodyCut ? 'Only the start is kept.' : ''),
     );
     box.scrollTop = 0;
+}
+
+/** The text of a request or response, as it is. Empty (a binary or no body) draws nothing. */
+function bodySection(title, text, note = '') {
+    if (!text) return '';
+    return el('section', {},
+        el('h3', {textContent: title}),
+        el('pre', {className: 'net-body', textContent: text}),
+        note ? el('p', {className: 'net-note', textContent: note}) : '',
+    );
 }
 
 function addEntry(e) {

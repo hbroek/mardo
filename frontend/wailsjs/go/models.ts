@@ -846,6 +846,9 @@ export namespace fetch {
 	    bytes: number;
 	    reqHeaders: Header[];
 	    respHeaders: Header[];
+	    reqBody: string;
+	    respBody: string;
+	    bodyCut: boolean;
 	    error: string;
 	
 	    static createFrom(source: any = {}) {
@@ -866,6 +869,9 @@ export namespace fetch {
 	        this.bytes = source["bytes"];
 	        this.reqHeaders = this.convertValues(source["reqHeaders"], Header);
 	        this.respHeaders = this.convertValues(source["respHeaders"], Header);
+	        this.reqBody = source["reqBody"];
+	        this.respBody = source["respBody"];
+	        this.bodyCut = source["bodyCut"];
 	        this.error = source["error"];
 	    }
 	

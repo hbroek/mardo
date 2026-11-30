@@ -1,8 +1,10 @@
 package fetch
 
 import (
+	"bytes"
 	"io"
 	"net/http"
+	"regexp"
 	"sort"
 	"strings"
 	"sync"
@@ -31,6 +33,9 @@ type Entry struct {
 	Bytes       int64     `json:"bytes"`
 	ReqHeaders  []Header  `json:"reqHeaders"`
 	RespHeaders []Header  `json:"respHeaders"`
+	ReqBody     string    `json:"reqBody"`  // what was sent, when it is text (secrets hidden), at most maxLoggedBody bytes
+	RespBody    string    `json:"respBody"` // what came back, when it is text (secrets hidden), at most maxLoggedBody bytes
+	BodyCut     bool      `json:"bodyCut"`  // the response is longer than RespBody
 	Error       string    `json:"error"`
 }
 
@@ -180,6 +185,7 @@ func (t *loggingTransport) RoundTrip(req *http.Request) (*http.Response, error) 
 		ID: t.log.newID(), Time: start, Method: req.Method, URL: req.URL.String(),
 		ReqHeaders: headers(req.Header),
 	}
+	e.ReqBody = loggedRequestBody(req)
 	resp, err := t.base.RoundTrip(req)
 	if err != nil {
 		e.Error = err.Error()
@@ -190,8 +196,15 @@ func (t *loggingTransport) RoundTrip(req *http.Request) (*http.Response, error) 
 	e.Status, e.StatusText, e.Proto = resp.StatusCode, resp.Status, resp.Proto
 	e.ContentType = resp.Header.Get("Content-Type")
 	e.RespHeaders = headers(resp.Header)
-	resp.Body = &countingBody{ReadCloser: resp.Body, finish: func(n int64, err error) {
+	var keep *bytes.Buffer
+	if textual(e.ContentType) {
+		keep = &bytes.Buffer{}
+	}
+	resp.Body = &countingBody{ReadCloser: resp.Body, keep: keep, finish: func(n int64, err error) {
 		e.Bytes = n
+		if keep != nil {
+			e.RespBody, e.BodyCut = hideSecrets(keep.String()), n > int64(keep.Len())
+		}
 		e.DurationMS = time.Since(start).Milliseconds()
 		if err != nil {
 			e.Error = err.Error()
@@ -204,6 +217,7 @@ func (t *loggingTransport) RoundTrip(req *http.Request) (*http.Response, error) 
 // countingBody reports the body size once it is fully read or closed.
 type countingBody struct {
 	io.ReadCloser
+	keep   *bytes.Buffer // the start of the body, when it is to be shown in the console
 	n      int64
 	once   sync.Once
 	finish func(n int64, err error)
@@ -212,6 +226,9 @@ type countingBody struct {
 func (b *countingBody) Read(p []byte) (int, error) {
 	n, err := b.ReadCloser.Read(p)
 	b.n += int64(n)
+	if b.keep != nil && b.keep.Len() < maxLoggedBody {
+		b.keep.Write(p[:min(n, maxLoggedBody-b.keep.Len())])
+	}
 	if err != nil {
 		report := err
 		if err == io.EOF {
@@ -226,4 +243,37 @@ func (b *countingBody) Close() error {
 	err := b.ReadCloser.Close()
 	b.once.Do(func() { b.finish(b.n, nil) })
 	return err
+}
+
+// maxLoggedBody is how much of a body the console keeps: it holds 200 exchanges in memory.
+const maxLoggedBody = 100 << 10
+
+// textual says whether a body of this content type is text the console can show.
+func textual(contentType string) bool {
+	ct := strings.ToLower(contentType)
+	return strings.HasPrefix(ct, "text/") || strings.Contains(ct, "json") || strings.Contains(ct, "xml") ||
+		strings.Contains(ct, "javascript") || strings.Contains(ct, "markdown") || strings.Contains(ct, "x-www-form-urlencoded")
+}
+
+// loggedRequestBody is the text of a request body that can be read again (a save, a form), or "".
+func loggedRequestBody(req *http.Request) string {
+	if req.GetBody == nil || req.Body == nil || req.Body == http.NoBody || !textual(req.Header.Get("Content-Type")) {
+		return ""
+	}
+	r, err := req.GetBody()
+	if err != nil {
+		return ""
+	}
+	defer r.Close()
+	b, _ := io.ReadAll(io.LimitReader(r, maxLoggedBody))
+	return hideSecrets(string(b))
+}
+
+var secretField = regexp.MustCompile(`(?i)("(?:access_token|refresh_token|id_token|token|client_secret|password|code_verifier|code|assertion)"\s*:\s*")[^"]*(")`)
+var secretForm = regexp.MustCompile(`(?i)\b(access_token|refresh_token|id_token|token|client_secret|password|code_verifier|code|assertion)=[^&\s]*`)
+
+// hideSecrets blanks the values of tokens and passwords in a JSON or form body, as redact does for headers.
+func hideSecrets(body string) string {
+	body = secretField.ReplaceAllString(body, "${1}[redacted]${2}")
+	return secretForm.ReplaceAllString(body, "${1}=[redacted]")
 }

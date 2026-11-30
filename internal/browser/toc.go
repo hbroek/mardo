@@ -94,6 +94,9 @@ func wellKnownURLs(base *url.URL, name string) []string {
 	if strings.HasSuffix(base.Path, "/") {
 		dir = strings.TrimSuffix(base.Path, "/")
 	}
+	if dir == "." { // an address with no path at all (https://example.org): the site's top
+		dir = ""
+	}
 	var out []string
 	for level := 0; level < maxTocLevels; level++ {
 		d := *base

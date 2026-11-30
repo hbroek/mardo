@@ -1110,3 +1110,5 @@ html.phone .visual-edit { font-size: 16px; }
 #navigator-tree { flex: 1; overflow: auto; padding: 4px 0; font-size: 0.9em; }
 #navigator-tree[hidden] { display: none; }
 #navigator-tree .tree-note { padding: 4px 8px; color: var(--muted); }
+.net-body { margin: 0; padding: 6px 8px; max-height: 40vh; overflow: auto; white-space: pre-wrap; word-break: break-word; font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--hover); border-radius: 4px; user-select: text; }
+.net-note { margin: 2px 0 0; color: var(--muted); font-size: 0.85em; }

@@ -73,7 +73,11 @@ func (b *Browser) readSiteConfig(ctx context.Context, u string) *SiteConfig {
 	}
 	b.siteCfg.mu.Unlock()
 	var cfg *SiteConfig
-	if res, err := b.fetcher.Get(ctx, u); err == nil && res.Status == http.StatusOK {
+	res, err := b.fetcher.Get(ctx, u)
+	if err == nil && (res.Status == http.StatusUnauthorized || res.Status == http.StatusForbidden) {
+		return nil // not kept: after signing in the answer is another
+	}
+	if err == nil && res.Status == http.StatusOK {
 		var c SiteConfig
 		if json.Unmarshal(res.Body, &c) == nil {
 			c.url = res.URL
@@ -323,4 +327,15 @@ func (b *Browser) Navigator(ctx context.Context, rawURL string) (string, error) 
 		return "", errors.New("the navigator is too large")
 	}
 	return string(res.Body), nil
+}
+
+// ForgetSites drops what was learned about sites (their bonbon.json and tables of contents, "none" included), so
+// the next page looks again. It is called when a sign-in changes: what a site shows may depend on who is asking.
+func (b *Browser) ForgetSites() {
+	b.siteCfg.mu.Lock()
+	b.siteCfg.m = nil
+	b.siteCfg.mu.Unlock()
+	b.toc.mu.Lock()
+	b.toc.m = nil
+	b.toc.mu.Unlock()
 }

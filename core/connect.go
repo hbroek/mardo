@@ -262,6 +262,7 @@ func (a *Core) ConnectFinish(id string) (auth.Info, error) {
 	if _, err := a.auth.Save(cred); err != nil {
 		return auth.Info{}, err
 	}
+	a.browser.ForgetSites() // the site's files may differ now that it knows who is asking
 	if raw, err := json.Marshal(client); err == nil {
 		_ = a.auth.SaveClient(st.origin, raw)
 	}

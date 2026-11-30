@@ -228,12 +228,19 @@ func (a *Core) Credentials() []auth.Info { return a.auth.List() }
 
 // SaveCredential stores a credential in the OS keychain and returns the
 // normalized site origin it applies to.
-func (a *Core) SaveCredential(c auth.Credential) (string, error) { return a.auth.Save(c) }
+func (a *Core) SaveCredential(c auth.Credential) (string, error) {
+	defer a.browser.ForgetSites() // a site may show more (its search, its list) to someone signed in
+	return a.auth.Save(c)
+}
 
-func (a *Core) DeleteCredential(origin string) error { return a.auth.Delete(origin) } // a sign-in is ended at the site too
+func (a *Core) DeleteCredential(origin string) error { // a sign-in is ended at the site too
+	defer a.browser.ForgetSites()
+	return a.auth.Delete(origin)
+}
 
 // ImportCookiesTxt saves the cookies for origin found in a cookies.txt export.
 func (a *Core) ImportCookiesTxt(origin, text string) (int, error) {
+	defer a.browser.ForgetSites()
 	return a.auth.ImportCookiesTxt(origin, text)
 }
 

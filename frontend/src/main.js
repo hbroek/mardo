@@ -400,7 +400,7 @@ function render() {
     const p = currentPage();
     syncSendBar();
     syncFavicon(p);
-    offerNavigator(p?.kind === 'markdown' ? p.navigatorUrl : '');
+    if (!p?.url || !isSearch(p.url)) offerNavigator(p?.kind === 'markdown' ? p.navigatorUrl : ''); // a results page has no list of its own: the site's stays
     const noBody = p?.kind === 'markdown' && hasNoBody(p.source); // only front matter: nothing to read, so show its source
     const showSource = (active?.showSource ?? false) || noBody;
     sourceBtn.disabled = p?.kind !== 'markdown';
