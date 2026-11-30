@@ -56,7 +56,7 @@ WRITE
 PRIVATE
 - No account, no ads, no tracking. Your bookmarks and settings stay on your device. Mardo is free and open source.
 
-**What's new (0.20.0)** (4000 max):
+**What's new (0.20.1)** (4000 max):
 ```
 - Visual editor: a Visual button in the edit bar shows the page the way it reads while you edit the same markdown text. Pictures and tables are drawn, a formatting bar shows what the cursor is in and adds bold, italic, links, lists, pictures and tables, and {{page.title}} and other macros show their values. Raw goes back to the text.
 - A Site tab in the bookmarks panel shows the list a site names in its bonbon.json (mardo.navigator), in the open markdown bookmark format.
@@ -66,6 +66,7 @@ PRIVATE
 - Fixes and polish.
 ```
 
+Previous (0.20.0): the Visual editor, a Site tab, OPML outlines as lists, and console bodies.
 Previous (0.19.3): Sign in with a site (OAuth), "Sign in to edit", adding and deleting pages on a server that allows it, a magnifier for a site's search, anchors in Back and Forward, a tab menu, addresses for headings, and a bookmarks toolbar under Send to.
 
 Previous (0.18.0): Send to toolbar, pages that reload when the site says they changed, data: addresses, nested front matter.
