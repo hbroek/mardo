@@ -83,7 +83,11 @@ A switch for the markdown-only web, as the [charter](https://github.com/scriptin
 
 ## Your own web of Markdown
 
-[mardo-r2](https://github.com/hbroek/mardo-r2) is a small Cloudflare Worker that keeps your notes and posts in R2 storage and serves them as markdown. Read and edit them in Mardo, and publish the ones you choose with `publish: true`. It also offers an RSS 2.0 feed with `source:markdown`, a table of contents, a search and the `bonbon.json` that gives Mardo its Site tab. It is free and open source, and about one source file.
+[mardo-r2](https://github.com/hbroek/mardo-r2) is a small Cloudflare Worker that keeps your notes and posts in R2 storage and serves them as markdown.
+
+- **Read and edit in Mardo.** Pages are plain `.md` files. Open them, change them, add and delete them from Mardo; a save that would overwrite a newer version is refused.
+- **Publish what you choose.** Everything is private until a page says `publish: true`. Published pages go into an RSS 2.0 feed with `source:markdown`.
+- **Loosely joined.** Plain HTTP, OPML, a search and a `bonbon.json` that gives Mardo its Site tab. Free and open source, in about one source file.
 
 ## Download
 
