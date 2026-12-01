@@ -27,6 +27,8 @@ Plain text pages load fast, read well and are easy to keep, copy and hand to an 
 - **Private by default.** Logins for each site go in your system keychain and are sent only to that exact site. Nothing is sent to an AI service until you allow it.
 - **Open any .md file.** Double click a markdown file to read it. Save any page as a `.md` file, or copy its markdown in one click.
 - **Edit the page as it reads.** The **Visual** button in the edit bar shows the page the way it reads, with headings, pictures and tables drawn, and a formatting bar for bold, italic, links, lists, pictures and tables. You still edit the same markdown text, and **Raw** shows it. The line under the cursor shows its markdown.
+- **A site's own list.** A site can name a list of its pages in its `bonbon.json`, in the [open markdown bookmark format](https://github.com/hbroek/open-markdown-bookmark-format). A **Site** tab in the side panel shows it as folders and links, beside your bookmarks and files.
+- **Outlines as lists.** A table of contents (an OPML file such as `/.well-known/toc.opml`) opens as a list of links, in either mode.
 - **Preview as you write.** An optional live preview sits beside the editor, or below it, and follows what you type. A cheatsheet puts markdown syntax in the text with one click.
 - **Files next to your bookmarks.** Switch the side panel to the markdown and text files in your home folder. Pin a folder as the root, rename files and folders, and open a file in a tab.
 - **Your look.** Follows light and dark, with six color schemes, a full-width mode for big screens, and a button to float images left or right or center them.
@@ -78,6 +80,10 @@ A switch for the markdown-only web, as the [charter](https://github.com/scriptin
 - **Arrows from the table of contents.** A page with no arrows of its own gets them from the site's `/.well-known/toc.opml`. The right arrow is the newer page, and a folder can have a table of contents of its own.
 - **A site's own search.** If a site's `bonbon.json` names a search, the words you type in the address bar also show its results, ahead of your bookmarks and history, with links to each part.
 - **Mirrors and names.** A link to the web page a markdown site mirrors opens the markdown page, and a site read at a repository's address offers the name its owner would like for it.
+
+## Your own web of Markdown
+
+[mardo-r2](https://github.com/hbroek/mardo-r2) is a small Cloudflare Worker that keeps your notes and posts in R2 storage and serves them as markdown. Read and edit them in Mardo, and publish the ones you choose with `publish: true`. It also offers an RSS 2.0 feed with `source:markdown`, a table of contents, a search and the `bonbon.json` that gives Mardo its Site tab. It is free and open source, and about one source file.
 
 ## Download
 

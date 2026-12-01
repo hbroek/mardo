@@ -310,6 +310,16 @@ href="https://blog.discourse.org/2026/10/markdown-endpoints-your-community-in-a-
 <td><code>/&lt;post-slug&gt;.md</code></td>
 <td>See section 3</td>
 </tr>
+<tr class="even">
+<td><strong>LinkaGoGo</strong></td>
+<td><code>www.linkagogo.com/index.md</code></td>
+<td>The home page as Markdown; the site also has an <code>llms.txt</code></td>
+</tr>
+<tr class="odd">
+<td><strong>wako</strong> wiki</td>
+<td><code>wako.henryvandenbroek.com/&lt;page&gt;.md</code></td>
+<td>Every page of a wako wiki, such as its <a href="https://wako-demo.henryvandenbroek.com/demo/welcome">demo</a>, is its own Markdown text</td>
+</tr>
 </tbody>
 </table>
 <hr />
@@ -358,6 +368,14 @@ header with an estimated token count</td>
 <td><strong>roots.io</strong></td>
 <td>Reference implementation used by acceptmarkdown.com</td>
 </tr>
+<tr class="even">
+<td><strong>LinkaGoGo</strong> – <code>www.linkagogo.com</code></td>
+<td>Public share pages, and your own bookmark views once you are signed in (its "Web of Markdown"); see its <a href="https://www.linkagogo.com/api-docs">API docs</a> for the URLs</td>
+</tr>
+<tr class="odd">
+<td><strong>wako</strong> – <code>wako.henryvandenbroek.com</code></td>
+<td>Every page of a wako wiki, and the home page</td>
+</tr>
 </tbody>
 </table>
 <hr />
@@ -405,6 +423,18 @@ topic</td>
 <td><strong>Hugo</strong> (static sites)</td>
 <td>Can output a Markdown version of every page through output
 formats</td>
+</tr>
+<tr class="even">
+<td><strong>wako</strong> (wiki)</td>
+<td>A wiki that keeps plain Markdown in SQLite; <code>.md</code> and <code>Accept: text/markdown</code> on every page. <a href="https://github.com/hbroek/wako">Source</a></td>
+</tr>
+<tr class="odd">
+<td><strong>mardo-r2</strong> (Cloudflare R2)</td>
+<td>Your own Markdown pages, edited with Mardo and published with <code>publish: true</code>. <a href="https://github.com/hbroek/mardo-r2">Source</a></td>
+</tr>
+<tr class="even">
+<td><strong>Weft</strong> (<a href="https://weftseed.com">weftseed.com</a>)</td>
+<td>A place to write on the open web: posts are written in Markdown and followed with a feed reader</td>
 </tr>
 </tbody>
 </table>
@@ -551,7 +581,7 @@ answer, to say which file it is.</li>
 </ul></li>
 </ul>
 <p>A static host such as GitHub Pages cannot do the last part by itself.
-A small Cloudflare Worker in front of it can, in about fifty lines.</p>
+A small Cloudflare Worker in front of it can, in about fifty lines. <a href="https://github.com/hbroek/mardo-r2">mardo-r2</a> is a ready-made one, for pages you write yourself and keep in R2.</p>
 <hr />
 <h2 id="sources">Sources</h2>
 <ul>

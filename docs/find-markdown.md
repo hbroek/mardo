@@ -94,6 +94,8 @@ Add `.md` to a page URL (or follow the "Markdown" link on the page).
 | **HackMD** | `hackmd.io/@user/note.md` | Notes are written and stored in Markdown |
 | **Any Discourse forum** | `<forum>/t/<topic>.md` | Topics and topic lists, on by default for hosted forums ([announcement](https://blog.discourse.org/2026/10/markdown-endpoints-your-community-in-a-format-that-ai-agents-can-read/)) |
 | **Any WordPress site** with the Roots plugin | `/<post-slug>.md` | See section 3 |
+| **LinkaGoGo** | `www.linkagogo.com/index.md` | The home page as Markdown; the site also has an `llms.txt` |
+| **wako** wiki | `wako.henryvandenbroek.com/<page>.md` | Every page of a wako wiki, such as its [demo](https://wako-demo.henryvandenbroek.com/demo/welcome), is its own Markdown text |
 
 ---
 
@@ -114,6 +116,8 @@ curl -H "Accept: text/markdown" https://blog.cloudflare.com/markdown-for-agents/
 | **Mintlify-hosted docs** | Every page (also `Accept: text/plain`) |
 | **Discourse forums** | Topics and topic lists |
 | **roots.io** | Reference implementation used by acceptmarkdown.com |
+| **LinkaGoGo** – `www.linkagogo.com` | Public share pages, and your own bookmark views once you are signed in (its "Web of Markdown"); see its [API docs](https://www.linkagogo.com/api-docs) for the URLs |
+| **wako** – `wako.henryvandenbroek.com` | Every page of a wako wiki, and the home page |
 
 ---
 
@@ -130,6 +134,9 @@ If a site is built on one of these platforms, its pages are probably available a
 | **Micro.blog** (blogs) | `source:markdown` in every RSS feed |
 | **WordLand** (WordPress front-end) | `source:markdown` in its shadow feeds |
 | **Hugo** (static sites) | Can output a Markdown version of every page through output formats |
+| **wako** (wiki) | A wiki that keeps plain Markdown in SQLite; `.md` and `Accept: text/markdown` on every page. [Source](https://github.com/hbroek/wako) |
+| **mardo-r2** (Cloudflare R2) | Your own Markdown pages, edited with Mardo and published with `publish: true`. [Source](https://github.com/hbroek/mardo-r2) |
+| **Weft** ([weftseed.com](https://weftseed.com)) | A place to write on the open web: posts are written in Markdown and followed with a feed reader |
 
 ---
 
@@ -218,7 +225,7 @@ Make the Markdown easy to find, and Mardo (and other tools) will pick it up. Mar
   - Send `Vary: Accept` on both answers, so caches keep them apart. Without it a cache may hand Markdown to the next browser.
   - Add `Content-Location: /posts/my-post.md` to the Markdown answer, to say which file it is.
 
-A static host such as GitHub Pages cannot do the last part by itself. A small Cloudflare Worker in front of it can, in about fifty lines.
+A static host such as GitHub Pages cannot do the last part by itself. A small Cloudflare Worker in front of it can, in about fifty lines. [mardo-r2](https://github.com/hbroek/mardo-r2) is a ready-made one, for pages you write yourself and keep in R2.
 
 ---
 

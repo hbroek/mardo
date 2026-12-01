@@ -6,6 +6,8 @@ A small desktop browser and author for markdown: read pages, and write them back
 title plus link list when a page is not markdown. Go backend, HTML/CSS/JS frontend, built with
 [Wails](https://wails.io) so it runs on macOS, Windows and Linux with the system webview.
 
+Want a server of your own for markdown? [mardo-r2](https://github.com/hbroek/mardo-r2) is a small Cloudflare Worker that keeps pages in R2, lets you read, edit and publish them with Mardo, and offers a feed, a table of contents, a search and a Site tab list.
+
 ## Features
 
 - Address bar, back, forward, reload, and a history (saved between runs; **History** is in the ☰ menu)

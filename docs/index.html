@@ -194,6 +194,8 @@ footer a { color: var(--muted); }
             <div class="card"><h3>Private by default</h3><p>Logins for each site go in your system keychain and are sent only to that exact site. Nothing is sent to an AI service until you allow it.</p></div>
             <div class="card"><h3>Open any .md file</h3><p>Double click a markdown file to read it. Save any page as a <code>.md</code> file, or copy its markdown in one click.</p></div>
             <div class="card"><h3>Edit the page as it reads</h3><p>The Visual button in the edit bar shows the page the way it reads, with headings, pictures and tables drawn, and a formatting bar for bold, italic, links, lists, pictures and tables. You still edit the same markdown text, and Raw shows it. The line under the cursor shows its markdown.</p></div>
+            <div class="card"><h3>A site's own list</h3><p>A site can name a list of its pages in its <code>bonbon.json</code>, in the <a href="https://github.com/hbroek/open-markdown-bookmark-format">open markdown bookmark format</a>. A Site tab in the side panel shows it as folders and links, beside your bookmarks and files.</p></div>
+            <div class="card"><h3>Outlines as lists</h3><p>A table of contents (an OPML file such as <code>/.well-known/toc.opml</code>) opens as a list of links, in either mode.</p></div>
             <div class="card"><h3>Preview as you write</h3><p>An optional live preview sits beside the editor, or below it, and follows what you type. A cheatsheet puts markdown syntax in the text with one click.</p></div>
             <div class="card"><h3>Files next to your bookmarks</h3><p>Switch the side panel to the markdown and text files in your home folder. Pin a folder as the root, rename files and folders, and open a file in a tab.</p></div>
             <div class="card"><h3>Your look</h3><p>Follows light and dark, with six color schemes, a full-width mode for big screens, and a button to float images left or right or center them.</p></div>
@@ -255,6 +257,18 @@ footer a { color: var(--muted); }
             <div class="card"><h3>Arrows from the table of contents</h3><p>A page with no arrows of its own gets them from the site's <code>/.well-known/toc.opml</code>. The right arrow is the newer page, and a folder can have a table of contents of its own.</p></div>
             <div class="card"><h3>A site's own search</h3><p>If a site's <code>bonbon.json</code> names a search, the words you type in the address bar also show its results, ahead of your bookmarks and history, with links to each part.</p></div>
             <div class="card"><h3>Mirrors and names</h3><p>A link to the web page a markdown site mirrors opens the markdown page, and a site read at a repository's address offers the name its owner would like for it.</p></div>
+        </div>
+    </div>
+</section>
+
+<section id="r2">
+    <div class="wrap">
+        <h2>Your own web of Markdown</h2>
+        <p class="sub"><a href="https://github.com/hbroek/mardo-r2">mardo-r2</a> is a small Cloudflare Worker that keeps your notes and posts in R2 storage and serves them as markdown.</p>
+        <div class="grid">
+            <div class="card"><h3>Read and edit in Mardo</h3><p>Pages are plain <code>.md</code> files. Open them, change them, add and delete them from Mardo; a save that would overwrite a newer version is refused.</p></div>
+            <div class="card"><h3>Publish what you choose</h3><p>Everything is private until a page says <code>publish: true</code>. Published pages go into an RSS 2.0 feed with <code>source:markdown</code>.</p></div>
+            <div class="card"><h3>Loosely joined</h3><p>Plain HTTP, OPML, a search and a <code>bonbon.json</code> that gives Mardo its Site tab. Free and open source, in about one source file.</p></div>
         </div>
     </div>
 </section>

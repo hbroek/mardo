@@ -11,4 +11,5 @@
 ## Project
 
 - [Source code](https://github.com/hbroek/mardo): the repository and README
+- [mardo-r2](https://github.com/hbroek/mardo-r2): a Cloudflare Worker that keeps your markdown pages in R2, to read, edit and publish with Mardo
 - [Releases](https://github.com/hbroek/mardo/releases/latest): downloads for each system
