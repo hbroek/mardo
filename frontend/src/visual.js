@@ -164,10 +164,12 @@ function decorate(view) {
                     const mark = state.doc.sliceString(node.from, node.to);
                     if (/^[-*+]$/.test(mark)) {
                         const task = /^ \[[ xX]\]/.test(state.doc.sliceString(node.to, node.to + 4));
-                        items.push({from: node.from, to: node.to, deco: task ? HIDE : BULLET}); // a task item has its box instead of a bullet
+                        const here = active.has(state.doc.lineAt(node.from).number);
+                        if (!task) items.push({from: node.from, to: node.to, deco: BULLET});
+                        else if (!here) items.push({from: node.from, to: node.to, deco: HIDE}); // a task item has its box instead of a bullet; on the cursor's line its - [ ] shows as text
                     }
                 } else if (name === 'TaskMarker') {
-                    items.push({from: node.from, to: node.to, deco: /\[[xX]\]/.test(state.doc.sliceString(node.from, node.to)) ? CHECKED : UNCHECKED});
+                    if (!active.has(state.doc.lineAt(node.from).number)) items.push({from: node.from, to: node.to, deco: /\[[xX]\]/.test(state.doc.sliceString(node.from, node.to)) ? CHECKED : UNCHECKED});
                 } else if (INLINE[name] && node.to > node.from) {
                     items.push({from: node.from, to: node.to, deco: INLINE[name]});
                 } else if (MARKS.has(name) && !MARKS_KEEP.has(name) && node.to > node.from) {
