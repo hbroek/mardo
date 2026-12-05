@@ -213,7 +213,17 @@ body.loading::before {
 #address.has-icon { padding-left: 32px; }
 html.phone #address.has-icon { padding-left: 34px; }
 #address.has-key { padding-right: 32px; }
+.address-wrap { position: relative; display: flex; flex: 1; min-width: 0; }
+.toolbar #address-clear { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted, #888); font-size: 17px; line-height: 1; cursor: pointer; }
+.toolbar #address-clear:hover { background: var(--hover); }
+#address.has-clear { padding-right: 30px; }
+#address.has-clear.has-key { padding-right: 52px; }
+.address-wrap.has-key #address-clear { right: 32px; }
 html.phone #address.has-key { padding-right: 34px; }
+html.phone .address-wrap { display: contents; }
+html.phone .toolbar #address-clear { position: fixed; top: 12px; right: 56px; transform: none; z-index: 7; width: 26px; height: 26px; font-size: 20px; }
+html.phone .address-wrap.has-key #address-clear { right: 80px; }
+html.phone #address.has-clear { padding-right: 34px; }
 #address:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
 
 /* shared page layout */

@@ -327,6 +327,7 @@ function paintAddress() {
     s.backgroundSize = layers.length ? '16px 16px' : '';
     address.classList.toggle('has-icon', Boolean(faviconData));
     address.classList.toggle('has-key', Boolean(signedInHost));
+    address.parentElement.classList.toggle('has-key', Boolean(signedInHost));
     address.title = signedInHost ? `Signed in to ${signedInHost}` : '';
 }
 
@@ -786,11 +787,39 @@ function refreshSearchHint() {
     SiteSearchHost(tab.id).then((host) => { if (mine === hintSeq) apply(host); }).catch(() => { if (mine === hintSeq) apply(''); });
 }
 
+/** The address the bar shows for the page on screen, which is what it goes back to when what was typed is cleared. */
+function shownAddress() {
+    const url = currentPage()?.url ?? active?.pending ?? '';
+    return url ? displayAddress(url) : '';
+}
+const clearBtn = $('address-clear');
+/** Whether the page on screen is the results of a search typed in the bar (its address shows as ?words or @words). */
+const searchShown = () => { const u = currentPage()?.url ?? ''; return u !== '' && isSearch(u); };
+/** The x at the end of the bar is there while the bar holds something other than the page's address, and on a page of
+ * search results, where it takes the search away. */
+function syncClear() {
+    const on = address.value !== '' && (address.value !== shownAddress() || searchShown());
+    clearBtn.hidden = !on;
+    address.classList.toggle('has-clear', on);
+}
+/** Takes away what was typed: the page's address comes back in the bar. On a page of search results, whose bar still
+ * shows the search, it goes back to the page the search was typed on. */
+function restoreAddress() {
+    if (searchShown() && (address.value === shownAddress() || address.value === '')) {
+        if (currentPage()?.canBack) { goActive(Back, true); return; }
+    }
+    address.value = shownAddress();
+    syncClear();
+}
+clearBtn.addEventListener('mousedown', (e) => e.preventDefault()); // the field keeps its focus
+clearBtn.addEventListener('click', () => { restoreAddress(); address.focus(); address.select(); });
+address.addEventListener('input', syncClear);
+
 function display() {
     refreshSearchHint();
     const p = currentPage();
-    const url = p?.url ?? active?.pending ?? '';
-    address.value = url ? displayAddress(url) : '';
+    address.value = shownAddress();
+    syncClear();
     document.title = p?.title ? `${p.title} - ${APP_TITLE}` : APP_TITLE;
     $('back').disabled = !p?.canBack;
     $('forward').disabled = !p?.canForward;
@@ -866,6 +895,7 @@ function moveWithin(tab, p, restore) {
     tab.page = {...tab.page, url: p.url, canBack: p.canBack, canForward: p.canForward};
     if (tab !== active) { saveTabs(); return; }
     address.value = displayAddress(p.url);
+    syncClear();
     $('back').disabled = !p.canBack;
     $('forward').disabled = !p.canForward;
     const hash = p.url.includes('#') ? p.url.slice(p.url.indexOf('#') + 1) : '';
@@ -1111,13 +1141,24 @@ function toggleSource() {
 }
 
 address.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') { const url = real(address.value); goActive((id) => Navigate(id, url)); }
+    if (e.key === 'Enter' && address.value.trim() === '') { e.preventDefault(); restoreAddress(); address.select(); }
+    else if (e.key === 'Enter') { const url = real(address.value); goActive((id) => Navigate(id, url)); }
 });
 address.addEventListener('focus', () => address.select());
-// A click that gives the field focus keeps the whole address selected (the mouse-up would otherwise put the caret
-// there); a click in a field that already has focus places the caret as usual.
+// A click on an address nobody has edited selects the whole of it, so typing replaces it: that is whether the click gives
+// the field focus or it already had it (after Enter, or a new tab). The browser's own mouse-down would put the caret in
+// instead, so this click does the focusing and selecting itself. Once something is typed, a click places the caret.
 let addressFocusedByClick = false;
-address.addEventListener('mousedown', () => { addressFocusedByClick = document.activeElement !== address; });
+address.addEventListener('mousedown', (e) => {
+    addressFocusedByClick = e.button === 0 && (document.activeElement !== address || address.value === shownAddress());
+    if (!addressFocusedByClick) return;
+    e.preventDefault();
+    address.focus();
+    address.select();
+    const again = () => { if (document.activeElement === address && address.selectionStart === address.selectionEnd) address.select(); };
+    setTimeout(again, 0);
+    requestAnimationFrame(again);
+});
 address.addEventListener('mouseup', (e) => { if (addressFocusedByClick) e.preventDefault(); addressFocusedByClick = false; });
 $('back').addEventListener('click', () => goActive(Back, true));
 
