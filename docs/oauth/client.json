@@ -1,0 +1,12 @@
+{
+  "client_id": "https://mardo.henryvandenbroek.com/oauth/client.json",
+  "client_name": "Mardo",
+  "client_uri": "https://mardo.henryvandenbroek.com",
+  "logo_uri": "https://mardo.henryvandenbroek.com/icon.png",
+  "policy_uri": "https://mardo.henryvandenbroek.com/privacy.html",
+  "application_type": "native",
+  "redirect_uris": ["http://127.0.0.1/callback"],
+  "token_endpoint_auth_method": "none",
+  "grant_types": ["authorization_code", "refresh_token"],
+  "response_types": ["code"]
+}

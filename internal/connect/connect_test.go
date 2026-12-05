@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"strconv"
 	"strings"
 	"sync"
@@ -349,4 +350,95 @@ func TestTheAnswerPage(t *testing.T) {
 	if !strings.Contains(answerPage(false, "h"), "Not signed in") {
 		t.Error("the refusal page")
 	}
+}
+
+func TestASiteThatTakesAMetadataDocumentNeedsNoRegistration(t *testing.T) {
+	s := newSite(t)
+	s.meta = func(m map[string]any) { m["client_id_metadata_document_supported"] = true }
+	old := Client{ID: "old", Secret: "old", Version: registrationVersion}
+	port := freePort(t)
+	old.Redirect = "http://127.0.0.1:" + strconv.Itoa(port) + "/callback"
+	sess, err := Begin(context.Background(), http.DefaultClient, s.URL, "a", &old, port)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer sess.Close()
+	if s.registered != 0 {
+		t.Errorf("registered %d times", s.registered)
+	}
+	c := sess.Client()
+	if c.ID != ClientID || c.Secret != "" {
+		t.Errorf("client %+v: want the document address and no secret", c)
+	}
+	u, _ := url.Parse(sess.AuthURL)
+	if u.Query().Get("client_id") != ClientID {
+		t.Errorf("the sign-in page was sent client_id %q", u.Query().Get("client_id"))
+	}
+}
+
+func TestASiteWithoutMetadataDocumentsStillGetsARegistration(t *testing.T) {
+	s := newSite(t)
+	sess, err := Begin(context.Background(), http.DefaultClient, s.URL, "a", nil, freePort(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer sess.Close()
+	if s.registered != 1 || sess.Client().ID == ClientID {
+		t.Errorf("registered %d times, client %s", s.registered, sess.Client().ID)
+	}
+}
+
+// The document in the repository is what sites are told Mardo is: it must agree with what the package does.
+func TestTheMetadataDocumentAgreesWithThePackage(t *testing.T) {
+	raw, err := os.ReadFile("../../docs/oauth/client.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(raw) > 5<<10 {
+		t.Errorf("%d bytes: a site may refuse more than 5 KB", len(raw))
+	}
+	var doc struct {
+		ClientID     string   `json:"client_id"`
+		ClientName   string   `json:"client_name"`
+		ClientURI    string   `json:"client_uri"`
+		LogoURI      string   `json:"logo_uri"`
+		PolicyURI    string   `json:"policy_uri"`
+		RedirectURIs []string `json:"redirect_uris"`
+		AuthMethod   string   `json:"token_endpoint_auth_method"`
+	}
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		t.Fatal(err)
+	}
+	if doc.ClientID != ClientID || doc.ClientName != ClientName || doc.ClientURI != ClientURI || doc.LogoURI != LogoURI || doc.PolicyURI != PolicyURI {
+		t.Errorf("the document and the package say different things about Mardo: %+v", doc)
+	}
+	if doc.AuthMethod != "none" {
+		t.Errorf("token_endpoint_auth_method %q: Mardo keeps no secret", doc.AuthMethod)
+	}
+	if len(doc.RedirectURIs) != 1 || doc.RedirectURIs[0] != "http://127.0.0.1/callback" {
+		t.Errorf("redirect_uris %v: only the loopback address, without a port", doc.RedirectURIs)
+	}
+	if ci, _ := url.Parse(ClientID); ci.Host != mustHost(t, ClientURI) {
+		t.Errorf("client_uri and client_id are on different sites")
+	}
+	// The address Begin comes back to has the same scheme, host and path as the one in the document.
+	s := newSite(t)
+	sess, err := Begin(context.Background(), http.DefaultClient, s.URL, "a", nil, freePort(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer sess.Close()
+	got, _ := url.Parse(sess.Client().Redirect)
+	want, _ := url.Parse(doc.RedirectURIs[0])
+	if got.Scheme != want.Scheme || got.Hostname() != want.Hostname() || got.Path != want.Path {
+		t.Errorf("Mardo comes back to %s, the document names %s", got, want)
+	}
+}
+
+func mustHost(t *testing.T, address string) string {
+	u, err := url.Parse(address)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return u.Host
 }

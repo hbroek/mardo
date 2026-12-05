@@ -44,6 +44,10 @@ type Metadata struct {
 	GrantTypes            []string `json:"grant_types_supported"`
 	TokenAuthMethods      []string `json:"token_endpoint_auth_methods_supported"`
 	ScopesSupported       []string `json:"scopes_supported"`
+
+	// ClientIDMetadataDocumentSupported says the site takes a client_id that is the address of a JSON document
+	// describing the client (ClientID), so Mardo need not register with it.
+	ClientIDMetadataDocumentSupported bool `json:"client_id_metadata_document_supported"`
 }
 
 // What Mardo tells a site about itself when it registers, for the page where the reader is asked to approve it
@@ -54,6 +58,12 @@ const (
 	LogoURI    = "https://mardo.henryvandenbroek.com/icon.png"
 	PolicyURI  = "https://mardo.henryvandenbroek.com/privacy.html"
 )
+
+// ClientID is the address of the document that describes Mardo (docs/oauth/client.json in the repository), which
+// a site that supports client ID metadata documents takes as Mardo's client_id: no registration, and its sign-in
+// page can show who Mardo is as verified. The document must say this same address as its client_id, and name
+// the loopback redirect Begin uses, without a port.
+const ClientID = "https://mardo.henryvandenbroek.com/oauth/client.json"
 
 // registrationVersion changes when what Mardo tells a site about itself does. A site cannot be asked to update a
 // registration, so a client kept from an older version is registered again.
@@ -327,7 +337,9 @@ func Begin(ctx context.Context, hc *http.Client, origin, scope string, kept *Cli
 	}
 	redirect := fmt.Sprintf("http://127.0.0.1:%d/callback", l.Addr().(*net.TCPAddr).Port)
 	s := &Session{hc: hc, md: md, redirect: redirect, listener: l, got: make(chan callback, 1)}
-	if kept != nil && kept.ID != "" && kept.Redirect == redirect && kept.Version == registrationVersion {
+	if md.ClientIDMetadataDocumentSupported { // Mardo is its own document: a client kept from a registration is not used
+		s.client = Client{ID: ClientID, Redirect: redirect, Version: registrationVersion}
+	} else if kept != nil && kept.ID != "" && kept.Redirect == redirect && kept.Version == registrationVersion {
 		s.client = *kept
 	} else if s.client, err = Register(ctx, hc, md, redirect, scope); err != nil {
 		l.Close()

@@ -161,7 +161,7 @@ Open **Site credentials** in the ☰ menu (it is highlighted when the current si
 - **Cookies**: paste the `Cookie` request header from your browser's dev tools, or import a `cookies.txt`
   export (any "cookies.txt" browser extension) for that site. Only the cookies for the site you enter are kept.
 - **Bearer token** or **username & password** for sites with API tokens or basic auth.
-- **Sign in with the site** (OAuth) for a site that offers it (it publishes `/.well-known/oauth-authorization-server`): Mardo registers itself, opens the site's sign-in page in your browser, and keeps the token it gets in the keychain, renewing it when it runs out. A key in the address bar shows you are signed in. On a page the server does not let you change, a bar offers **Sign in to edit**.
+- **Sign in with the site** (OAuth) for a site that offers it (it publishes `/.well-known/oauth-authorization-server`): Mardo identifies itself (with a [client ID metadata document](https://mardo.henryvandenbroek.com/oauth/client.json) when the site accepts one, so the site's page shows Mardo as verified; otherwise it registers itself), opens the site's sign-in page in your browser, and keeps the token it gets in the keychain, renewing it when it runs out. A key in the address bar shows you are signed in. On a page the server does not let you change, a bar offers **Sign in to edit**.
 
 How credentials are handled:
 
