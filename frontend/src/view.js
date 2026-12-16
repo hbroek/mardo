@@ -4,6 +4,7 @@ import {diffLines, withContext} from './diff.js';
 import {editSplit} from './editpreview.js';
 import {cheatsheet} from './cheatsheet.js';
 import {visualEditor} from './visual.js';
+import {wordCounter, attachLadder} from './writing.js';
 
 function el(tag, props = {}, ...children) {
     const node = Object.assign(document.createElement(tag), props);
@@ -124,7 +125,9 @@ export function source(p, ed) {
         else if (e.key === 'Escape') { e.preventDefault(); ed.onCancel(); }
     };
     area.addEventListener('keydown', onKey);
-    const visual = visualEditor(area, onKey, ed.preview);
+    const visual = visualEditor(area, onKey, ed.preview, ed.pictures ?? null);
+    attachLadder(area);
+    const count = wordCounter(area);
     const changed = ed.draft !== p.source;
     for (const b of [sheet.button, ...(split?.buttons ?? [])]) b.dataset.needsRaw = ''; // Raw mode only: the visual editor is its own preview // the cheatsheet puts syntax in the text box, which the visual editor hides
     const wrap = el('div', {className: 'source-wrap editing'},
@@ -134,9 +137,10 @@ export function source(p, ed) {
             el('button', {type: 'button', textContent: 'Undo', title: 'Undo (Ctrl/Cmd+Z)', disabled: ed.saving || !ed.canUndo, onclick: ed.onUndo}),
             el('button', {type: 'button', textContent: 'Redo', title: 'Redo (Shift+Ctrl/Cmd+Z)', disabled: ed.saving || !ed.canRedo, onclick: ed.onRedo}),
             el('button', {type: 'button', textContent: ed.diff ? 'Back to editing' : 'Show changes', disabled: ed.saving || (!changed && !ed.diff), onclick: ed.onDiff}),
-            ...(ed.diff ? [] : [visual.button]),
+            ...(ed.diff ? [] : [visual.button, ...visual.extras]),
             ...(split && !ed.diff ? split.buttons : []),
             ...(ed.diff ? [] : [sheet.button]),
+            ed.diff ? '' : count,
             el('span', {className: 'note', textContent: ed.aiDraft ? 'Drafted by AI. Review the changes, then Save; Cancel discards them.' : ed.saveTo ? `Adds a new ${ed.saveName} to ${ed.saveTo}. Ctrl/Cmd+S saves, Esc cancels.` : 'Ctrl/Cmd+S saves, Esc cancels.'})),
         ed.error ? el('p', {className: 'error-text', textContent: ed.error}) : '',
         ed.diff ? changes(p.source, ed.draft) : (split?.body ?? area),

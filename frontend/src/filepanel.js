@@ -1,7 +1,8 @@
 // The Files view of the side panel: the folders and the markdown and text files in the home folder.
 // Folders open on a click and are listed only when they are shown; a file opens in the page.
 import {svgIcon} from './icons.js';
-import {ListFolder, RenamePath} from '../wailsjs/go/main/App';
+import {ListFolder, RenamePath, NewFolder, NewFile, DeletePath} from '../wailsjs/go/main/App';
+import {askName, confirmAction} from './askname.js';
 import {popupMenu} from './contextmenu.js';
 
 const tree = document.getElementById('files-tree');
@@ -36,6 +37,44 @@ function followRename(from, to) {
     if (root) setRoot(moved(root), false);
     currentKey = currentKey.slice(0, 2) + moved(currentKey.slice(2));
 }
+
+const parentOf = (path) => path.replace(/[\\/][^\\/]*$/, '') || '/';
+
+/** Asks for a name and makes a folder, or a markdown file that then opens in a tab, in `dir` ('' is the pinned folder or home). */
+async function makeIn(dir, kind) {
+    const isFolder = kind === 'folder';
+    let made = '';
+    const name = await askName({
+        title: isFolder ? 'New folder' : 'New markdown file', label: 'Name', ok: 'Create',
+        check: async (n) => { made = await (isFolder ? NewFolder(dir, n) : NewFile(dir, n)); },
+    });
+    if (name === null) return;
+    if (dir && dir !== root) { open.add(dir); asked.add(dir); saveOpen(); } // so the new item is seen
+    await refreshFiles();
+    if (!isFolder) onOpenUrl(made, true);
+}
+
+/** Asks, then deletes the file or the empty folder for good. */
+async function deleteEntry(e) {
+    const ok = await confirmAction({
+        title: e.folder ? 'Delete this folder?' : 'Delete this file?',
+        text: `\u201c${e.name}\u201d will be deleted from your computer${e.folder ? ' (it must be empty)' : ''}. This cannot be undone.`,
+        run: () => DeletePath(e.path),
+    });
+    if (!ok) return;
+    open.delete(e.path);
+    saveOpen();
+    if (root === e.path) setRoot('', false);
+    await refreshFiles();
+}
+
+const makeEntries = (dir) => [['New Folder\u2026', () => makeIn(dir, 'folder')], ['New Markdown File\u2026', () => makeIn(dir, 'file')]];
+
+tree.addEventListener('contextmenu', (ev) => { // right click between the rows: add in the top folder
+    if (ev.target.closest('.tree-row')) return;
+    ev.preventDefault();
+    popupMenu(ev.clientX, ev.clientY, makeEntries(root));
+});
 
 /** Replaces the name on `r` with a text box. Enter renames, Escape or leaving the box gives up. */
 function startRename(r, e) {
@@ -109,7 +148,7 @@ function folderRow(e, depth) {
     r.classList.add('folder');
     r.addEventListener('contextmenu', (ev) => { // right click: make this folder the root of the list
         ev.preventDefault();
-        popupMenu(ev.clientX, ev.clientY, [['Pin as Root', () => setRoot(e.path)], ['Rename\u2026', () => startRename(r, e)]]);
+        popupMenu(ev.clientX, ev.clientY, [['Pin as Root', () => setRoot(e.path)], ['Rename\u2026', () => startRename(r, e)], null, ...makeEntries(e.path), null, ['Delete Folder\u2026', () => deleteEntry(e)]]);
     });
     r.setAttribute('aria-expanded', String(isOpen));
     r.setAttribute('aria-label', e.name);
@@ -124,7 +163,7 @@ function fileRow(e, depth) {
     r.setAttribute('aria-label', e.name);
     r.addEventListener('contextmenu', (ev) => { // right click: open in a new tab
         ev.preventDefault();
-        popupMenu(ev.clientX, ev.clientY, [['Open in New Tab', () => go({metaKey: true})], ['Rename\u2026', () => startRename(r, e)]]);
+        popupMenu(ev.clientX, ev.clientY, [['Open in New Tab', () => go({metaKey: true})], ['Rename\u2026', () => startRename(r, e)], null, ...makeEntries(parentOf(e.path)), null, ['Delete File\u2026', () => deleteEntry(e)]]);
     });
     actions.set(r, {folder: false, activate: go, rename: () => startRename(r, e)});
     return r;

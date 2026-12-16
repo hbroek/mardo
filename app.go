@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"sync/atomic"
 
 	"github.com/wailsapp/wails/v2/pkg/menu"
 	"github.com/wailsapp/wails/v2/pkg/options"
@@ -21,6 +22,8 @@ type App struct {
 	markdownItem *menu.MenuItem            // Tools > Look for Markdown Versions
 	bonbonItem   *menu.MenuItem            // Tools > Bonbon Mode
 	viewItems    map[string]*menu.MenuItem // the View menu's show/hide items (macOS)
+	pageReady    atomic.Bool               // the page is up and can be asked about unsaved changes
+	quitAsked    atomic.Bool               // the page has settled its unsaved changes: the window may close
 }
 
 func NewApp() *App {
@@ -36,6 +39,21 @@ func NewApp() *App {
 	a := &App{}
 	a.Core = core.New(core.Config{Dir: dir, Secrets: keychain, Host: wailsHost{a}})
 	return a
+}
+
+// beforeClose holds the window open while the page asks about unsaved changes; the page then calls QuitNow.
+func (a *App) beforeClose(context.Context) bool {
+	if !a.pageReady.Load() || a.quitAsked.Load() {
+		return false
+	}
+	runtime.EventsEmit(a.ctx, "before-quit", nil)
+	return true
+}
+
+// QuitNow closes the window once the page has dealt with its unsaved changes.
+func (a *App) QuitNow() {
+	a.quitAsked.Store(true)
+	runtime.Quit(a.ctx)
 }
 
 func (a *App) startup(ctx context.Context) {

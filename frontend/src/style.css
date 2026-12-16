@@ -71,7 +71,7 @@ html, body {
 }
 
 body { display: flex; flex-direction: column; --wails-drop-target: drop; }
-body.wails-drop-target-active #content { outline: 3px dashed var(--accent); outline-offset: -12px; }
+body.wails-drop-target-active:not(.editing-page) #content { outline: 3px dashed var(--accent); outline-offset: -12px; } /* a file dropped opens as a page; while editing it adds a picture instead, with no outline */
 
 /* tabs */
 .tabbar { display: flex; align-items: stretch; background: var(--bar); border-bottom: 1px solid var(--border); padding: 4px 8px 0; gap: 4px; }
@@ -284,7 +284,7 @@ a { color: var(--link); }
 .source-edit:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
 
 /* rendered markdown */
-.markdown { line-height: 1.65; overflow-wrap: anywhere; }
+.markdown { line-height: 1.65; overflow-wrap: anywhere; font-size: calc(1rem * var(--text-scale, 1)); }
 .markdown h1, .markdown h2 { padding-bottom: 0.3em; border-bottom: 1px solid var(--border); }
 .markdown h1, .markdown h2, .markdown h3, .markdown h4 { margin: 1.5em 0 0.6em; line-height: 1.25; }
 .markdown h1:first-child { margin-top: 0; }
@@ -826,7 +826,7 @@ html.phone .dialog-actions { flex-wrap: wrap; }
 /* the page */
 html.phone .welcome dl { grid-template-columns: 1fr; gap: 0; }
 html.phone .welcome dd { margin-bottom: 12px; }
-html.phone .markdown { font-size: 1.05rem; line-height: 1.7; }
+html.phone .markdown { font-size: calc(1.05rem * var(--text-scale, 1)); line-height: 1.7; }
 html.phone .copy-bar { display: none; }
 html.phone #toast { bottom: calc(var(--bottom) + 12px); }
 html.phone #console { display: none; }
@@ -1076,6 +1076,11 @@ html.bonbon-mode.img-left .markdown :is(h1, h2, h3, h4, hr, pre, table), html.bo
 .visual-edit .cm-h2 { font-size: 1.5em; font-weight: 700; line-height: 1.3; padding-top: 0.4em; }
 .visual-edit .cm-h3 { font-size: 1.25em; font-weight: 700; }
 .visual-edit .cm-h4, .visual-edit .cm-h5, .visual-edit .cm-h6 { font-weight: 700; }
+.visual-edit .cm-dim, .visual-edit .cm-focus-on .cm-table { opacity: 0.3; transition: opacity 0.15s; }
+.visual-edit.typewriter .visual-cm::after { content: ''; display: block; height: 60vh; }
+.edit-bar .word-count { border: 0; background: none; color: var(--muted); font: inherit; font-size: 0.85em; cursor: pointer; padding: 2px 6px; border-radius: 4px; white-space: nowrap; }
+.edit-bar .word-count:hover { background: var(--hover); }
+.edit-bar .word-count.goal-met { color: var(--accent); font-weight: 600; }
 .visual-edit .cm-strong { font-weight: 700; }
 .visual-edit .cm-em { font-style: italic; }
 .visual-edit .cm-strike { text-decoration: line-through; }
@@ -1096,7 +1101,9 @@ html.phone .visual-edit { font-size: 16px; }
 .visual-edit .cm-image-missing { color: var(--muted); font-size: 0.9em; padding: 2px 8px; border: 1px dashed var(--border); border-radius: 4px; }
 
 .visual-edit .cm-tablerow { font-family: var(--mono); font-size: 0.9em; background: var(--code-bg); }
-.visual-edit .cm-table { margin: 0.3em 0; overflow-x: auto; }
+.visual-edit .cm-table { margin: 0; padding: 0.3em 8px; overflow-x: auto; white-space: normal; } /* white-space: the editor keeps line breaks, and the newline the renderer ends a table with would be an empty line. padding, not margin: the editor does not count a block widget's margin in its heights, and clicks then land on the wrong line */
+/* The blank line that separates a drawn table from the text next to it is kept short, so the gap reads as one blank line, as in the preview. */
+.visual-edit .cm-table-gap { line-height: 0.6; }
 .visual-edit .cm-table-pending { font-family: var(--mono); font-size: 0.9em; white-space: pre; color: var(--muted); }
 .visual-edit .cm-table table { display: table; border-collapse: collapse; } /* the page's own rule makes a table a block, which splits its header from its rows */
 .visual-edit .cm-table th, .visual-edit .cm-table td { border: 1px solid var(--border); padding: 4px 10px; text-align: left; }
@@ -1117,6 +1124,8 @@ html.phone .visual-edit { font-size: 16px; }
 
 /* the Site view of the side panel */
 #bookmarks-panel[data-mode="site"] .bm-only, #bookmarks-panel[data-mode="site"] .files-only { display: none; }
+#bookmarks-panel .site-only { display: none; }
+#bookmarks-panel[data-mode="site"] .site-only { display: inline-block; }
 #navigator-tree { flex: 1; overflow: auto; padding: 4px 0; font-size: 0.9em; }
 #navigator-tree[hidden] { display: none; }
 #navigator-tree .tree-note { padding: 4px 8px; color: var(--muted); }

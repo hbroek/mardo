@@ -2,13 +2,14 @@
 // row to edit it. Folder contents are fetched only while a folder is open.
 // The tree is keyboard driven (arrows, Enter, "e" to edit); see onTreeKey.
 import {svgIcon} from './icons.js';
-import {BookmarkFolders, BookmarksIn, SaveBookmark, SaveBookmarkFolder, ImportBookmarks, ExportBookmarks} from '../wailsjs/go/main/App';
+import {BookmarkFolders, BookmarksIn, DeleteBookmark, DeleteBookmarkFolder, SaveBookmark, SaveBookmarkFolder, ImportBookmarks, ExportBookmarks} from '../wailsjs/go/main/App';
 import {openBookmark, openFolder, setFolderHint} from './bookmarks.js';
 import {friendly, hasDocuments} from './address.js';
 import {openStorage} from './storage.js';
 import {openTagging} from './tagging.js';
 import {openOrganize} from './organize.js';
 import {popupMenu} from './contextmenu.js';
+import {confirmAction} from './askname.js';
 import {initFiles, refreshFiles, focusFiles} from './filepanel.js';
 import {initNavigator, showNavigator} from './navigator.js';
 
@@ -33,6 +34,19 @@ const actions = new WeakMap(); // row -> what its keys do
 let parentOf = new Map();  // folder id -> parent folder id, for refusing a move into itself
 
 const folderMenu = popupMenu;
+
+/** Asks, then deletes a bookmark or a folder (with everything in it) and redraws. */
+async function deleteMark({folder = null, bookmark = null}) {
+    const ok = await confirmAction({
+        title: folder ? 'Delete this folder?' : 'Delete this bookmark?',
+        text: folder ? `\u201c${folder.name}\u201d will be deleted, with every bookmark and folder in it. This cannot be undone.` : `\u201c${bookmark.title}\u201d will be deleted. This cannot be undone.`,
+        run: () => (folder ? DeleteBookmarkFolder(folder.id) : DeleteBookmark(bookmark.id)),
+    });
+    if (!ok) return;
+    if (folder) { open.delete(folder.id); stored('bookmarks.open', JSON.stringify([...open])); }
+    await refreshPanel();
+    onChanged();
+}
 
 function stored(key, value) {
     try {
@@ -80,6 +94,11 @@ function folderRow(f, depth) {
     row.addEventListener('contextmenu', (e) => { // right click: AI tools for this folder
         e.preventDefault();
         folderMenu(e.clientX, e.clientY, [
+            ['New Folder\u2026', () => openFolder({parentId: f.id})],
+            ['New Bookmark\u2026', () => openBookmark({folderId: f.id})],
+            null,
+            ['Delete Folder\u2026', () => deleteMark({folder: f})],
+            null,
             ['Tag with AI\u2026', () => openTagging({folderId: f.id})],
             ['Tidy into subfolders with AI\u2026', () => openOrganize({folderId: f.id})],
         ]);
@@ -104,9 +123,16 @@ function bookmarkRow(b, depth) {
     // One level in, so the title lines up under folder names rather than their carets.
     const row = newRow(`b:${b.id}`, b.folderId, depth + 1, label, pencil(`Edit bookmark ${b.title}`, edit));
     row.setAttribute('aria-label', b.title);
-    row.addEventListener('contextmenu', (e) => { // right click: open in a new tab
+    row.addEventListener('contextmenu', (e) => { // right click: open in a new tab, or add next to it
         e.preventDefault();
-        onOpenUrl(b.url, true);
+        folderMenu(e.clientX, e.clientY, [
+            ['Open in New Tab', () => onOpenUrl(b.url, true)],
+            null,
+            ['New Folder\u2026', () => openFolder({parentId: b.folderId})],
+            ['New Bookmark\u2026', () => openBookmark({folderId: b.folderId})],
+            null,
+            ['Delete Bookmark\u2026', () => deleteMark({bookmark: b})],
+        ]);
     });
     actions.set(row, {folder: false, activate: go, edit, drag: {bookmark: b}});
     return row;
@@ -182,6 +208,14 @@ function onTreeKey(e) {
     if (handled) e.preventDefault();
 }
 tree.addEventListener('keydown', onTreeKey);
+tree.addEventListener('contextmenu', (e) => { // right click between the rows: add at the top level
+    if (e.target.closest('.tree-row')) return;
+    e.preventDefault();
+    folderMenu(e.clientX, e.clientY, [
+        ['New Folder\u2026', () => openFolder({parentId: ''})],
+        ['New Bookmark\u2026', () => openBookmark({folderId: ''})],
+    ]);
+});
 
 /** Rebuilds the tree from the backend. A no-op while the panel is hidden. */
 export async function refreshPanel() {
@@ -434,7 +468,7 @@ function summary(r) {
 }
 
 /** `openUrl(url)` is called when a bookmark is clicked; `changed()` after an import. */
-export function initPanel(openUrl, changed = () => {}) {
+export function initPanel(openUrl, changed = () => {}, pageHost = null) {
     onOpenUrl = openUrl;
     onChanged = changed;
     try { open = new Set(JSON.parse(stored('bookmarks.open') ?? '[]')); } catch { open = new Set(); }
@@ -472,7 +506,7 @@ export function initPanel(openUrl, changed = () => {}) {
         $('mode-files').addEventListener('click', () => setMode('files'));
         if (stored('panel.mode') === 'files') setMode('files'); // visible is still false here, so nothing is listed yet
     }
-    initNavigator(openUrl);
+    initNavigator(openUrl, pageHost);
     wantSite = stored('panel.mode') === 'site';
     $('mode-bookmarks').addEventListener('click', () => setMode('bookmarks'));
     $('mode-site').addEventListener('click', () => setMode('site'));

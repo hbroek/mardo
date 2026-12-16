@@ -94,7 +94,7 @@ let editing = null;      // the bookmark being edited, or null when adding
  * Opens the dialog. With `bookmark` it edits that bookmark; otherwise it adds
  * one for `url`, using `title` as the starting title.
  */
-export async function openBookmark({bookmark = null, url = '', title = ''}) {
+export async function openBookmark({bookmark = null, url = '', title = '', folderId = null}) {
     editing = bookmark;
     resetBookmarkDelete();
     say(bookmarkStatus, '');
@@ -105,7 +105,7 @@ export async function openBookmark({bookmark = null, url = '', title = ''}) {
     $('bookmark-keywords').value = (bookmark?.keywords ?? []).join(', ');
     $('bookmark-delete').hidden = !bookmark;
     try {
-        await fillFolders($('bookmark-folder'), bookmark ? bookmark.folderId : (folderHint() ?? lastFolder()));
+        await fillFolders($('bookmark-folder'), bookmark ? bookmark.folderId : (folderId ?? folderHint() ?? lastFolder()));
     } catch (e) {
         say(bookmarkStatus, String(e), true);
     }
@@ -131,7 +131,7 @@ const folderStatus = $('folder-status');
 let editingFolder = null;
 
 /** Opens the dialog to edit `folder`, or to add one inside `parentId`. */
-export async function openFolder({folder = null, parentId = ''} = {}) {
+export async function openFolder({folder = null, parentId = null} = {}) {
     editingFolder = folder;
     resetFolderDelete();
     say(folderStatus, '');
@@ -140,7 +140,7 @@ export async function openFolder({folder = null, parentId = ''} = {}) {
     $('folder-delete').hidden = !folder;
     $('folder-note').hidden = !folder;
     try {
-        await fillFolders($('folder-parent'), folder ? folder.parentId : (folderHint() ?? parentId), folder?.id ?? '');
+        await fillFolders($('folder-parent'), folder ? folder.parentId : (parentId ?? folderHint() ?? ''), folder?.id ?? '');
     } catch (e) {
         say(folderStatus, String(e), true);
     }

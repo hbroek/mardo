@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"mardo/internal/about"
 )
 
 func TestNormalize(t *testing.T) {
@@ -287,5 +289,17 @@ func TestNegotiated(t *testing.T) {
 		if got := Negotiated(c.res); got != c.want {
 			t.Errorf("%s: Negotiated = %v; want %v", name, got, c.want)
 		}
+	}
+}
+
+func TestUserAgentFollowsTheVersion(t *testing.T) {
+	if want := "Mardo/" + about.Version + " ("; !strings.HasPrefix(userAgent, want) {
+		t.Errorf("userAgent = %q, want it to start with %q", userAgent, want)
+	}
+	if !strings.Contains(userAgent, "Markdown Browser") {
+		t.Errorf("userAgent = %q, want it to contain %q", userAgent, "Markdown Browser")
+	}
+	if strings.Contains(userAgent, "http") {
+		t.Errorf("userAgent = %q, want no address, which marks a crawler", userAgent)
 	}
 }

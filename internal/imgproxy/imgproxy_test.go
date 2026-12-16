@@ -67,3 +67,30 @@ func TestHandlerSendsCredentialsAndOnlyServesImages(t *testing.T) {
 		t.Errorf("ftp: %d", rec.Code)
 	}
 }
+
+func TestWantedForPicturesOnTheSiteTheSavedCredentialsAreFor(t *testing.T) {
+	old := Credentialed
+	defer func() { Credentialed = old }()
+	Credentialed = func(origin string) bool { return origin == "https://cloud.example" }
+	page, _ := url.Parse("https://cloud.example/u/me/notes")
+	for raw, want := range map[string]bool{
+		"https://cloud.example/u/me/a.png": true,  // the page's own server, with credentials saved: a private picture
+		"https://other.example/a.png":      false, // another server never gets them
+		"https://cloud.example:8443/a.png": false, // another origin
+		"http://cloud.example/a.png":       true,  // plain http always goes through (it is refused otherwise)
+	} {
+		u, _ := url.Parse(raw)
+		if got := WantedFor(u, page); got != want {
+			t.Errorf("WantedFor(%s) = %v, want %v", raw, got, want)
+		}
+	}
+	other, _ := url.Parse("https://other.example/p")
+	u, _ := url.Parse("https://cloud.example/a.png")
+	if WantedFor(u, other) { // a page elsewhere cannot make Mardo send the credentials of cloud.example
+		t.Error("a picture on another site than the page went with credentials")
+	}
+	Credentialed = nil
+	if WantedFor(u, page) {
+		t.Error("with no credential check, a picture was proxied")
+	}
+}

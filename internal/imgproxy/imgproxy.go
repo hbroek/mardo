@@ -21,6 +21,19 @@ func Wanted(u *url.URL) bool {
 	return u.Scheme == "http" || (u.Scheme == "https" && auth.IsLoopbackHost(u.Hostname()))
 }
 
+// Credentialed says whether credentials are saved for an origin ("https://host"). The core sets it, so a picture on the
+// page's own server, which may be private, is fetched with them: the webview would ask for it with none.
+var Credentialed func(origin string) bool
+
+// WantedFor is Wanted for a picture on the page at `page`: also a picture on the page's own server, when credentials
+// are saved for that server. Pictures on other servers never go with them.
+func WantedFor(u, page *url.URL) bool {
+	if Wanted(u) {
+		return true
+	}
+	return Credentialed != nil && page != nil && u.Scheme == "https" && u.Scheme == page.Scheme && u.Host == page.Host && Credentialed(u.Scheme+"://"+u.Host)
+}
+
 // URL returns the webview URL that serves the image at raw.
 func URL(raw string) string {
 	return Prefix + "?url=" + url.QueryEscape(raw)

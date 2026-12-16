@@ -4,6 +4,8 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -351,5 +353,46 @@ func TestTabHistoryListAndGoTo(t *testing.T) {
 	}
 	if p := b.GoTo(ctx, 1, 9); p.Kind != page.KindError {
 		t.Errorf("goto nowhere = %+v", p)
+	}
+}
+
+func TestAnAddressThatIsAPictureShowsThePicture(t *testing.T) {
+	png := append([]byte("\x89PNG\r\n\x1a\n"), make([]byte, 16)...)
+	types := map[string]string{"/a b.png": "image/png", "/p.jpg": "image/jpeg", "/p.gif": "image/gif", "/p.webp": "image/webp", "/p.svg": "image/svg+xml"}
+	mux := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ct, ok := types[r.URL.Path]
+		if !ok {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", ct)
+		w.Write(png)
+	})
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+	b := New(history.Open(""), fetch.NewFetcher(nil, nil))
+	ctx := context.Background()
+	for _, name := range []string{"/a%20b.png", "/p.jpg", "/p.gif", "/p.webp"} {
+		p := b.Navigate(ctx, 1, srv.URL+name)
+		if p.Kind != page.KindMarkdown || !strings.Contains(p.HTML, "<img") || !strings.Contains(p.Source, srv.URL+name) || p.EditURL != "" {
+			t.Errorf("%s: %+v", name, p)
+		}
+	}
+	if p := b.Navigate(ctx, 1, srv.URL+"/a%20b.png"); p.Title != "a b.png" {
+		t.Errorf("title %q", p.Title)
+	}
+	if p := b.Navigate(ctx, 1, srv.URL+"/p.svg"); p.Kind == page.KindMarkdown { // an SVG is not one Mardo shows as a picture
+		t.Errorf("svg: %+v", p)
+	}
+}
+
+func TestALocalPictureFileShowsThePicture(t *testing.T) {
+	dir := t.TempDir()
+	file := filepath.Join(dir, "Beach.PNG")
+	os.WriteFile(file, append([]byte("\x89PNG\r\n\x1a\n"), make([]byte, 16)...), 0o644)
+	b := New(history.Open(""), fetch.NewFetcher(nil, nil))
+	p := b.Navigate(context.Background(), 1, fetch.FileURL(file))
+	if p.Kind != page.KindMarkdown || !strings.Contains(p.HTML, "<img") || p.Title != "Beach.PNG" {
+		t.Errorf("%+v", p)
 	}
 }

@@ -104,6 +104,7 @@ func New(cfg Config) *Core {
 	}
 	a.fetcher = fetch.NewFetcher(a.auth, a.jar)
 	a.auth.SetRefresher(a.refreshSignIn)
+	imgproxy.Credentialed = a.auth.Readable // a private picture on the page's own server is shown with the saved credentials
 	a.auth.SetRevoker(a.revokeSignIn)
 	a.loadOffers()
 	a.fetcher.Log.OnEntry = func(e fetch.Entry) { host.Emit("net", e) } // each request is pushed to the console as it completes

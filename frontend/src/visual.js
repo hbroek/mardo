@@ -3,7 +3,10 @@
 // The text is never rewritten: this is a view over the source, so what you do not touch stays byte for byte.
 // The textarea stays in the page as the single place the text lives; this editor copies each change into it
 // and fires its `input` event, so undo, saving, the diff and the unsaved-changes check work as they did.
-import {EditorState, EditorSelection, StateField} from '@codemirror/state';
+import {EditorState, EditorSelection, StateField, Compartment} from '@codemirror/state';
+import {paragraphAt, sentenceAt, selectionLadder} from './writing.js';
+import {popupMenu} from './contextmenu.js';
+import {isPictureName, pictureMarkdown, pastedName, readBase64} from './pictures.js';
 import {EditorView, Decoration, ViewPlugin, WidgetType, keymap, drawSelection} from '@codemirror/view';
 import {markdown, markdownLanguage} from '@codemirror/lang-markdown';
 import {syntaxTree} from '@codemirror/language';
@@ -245,6 +248,7 @@ class TableWidget extends WidgetType {
     }
     ignoreEvent() { return false; }
 }
+const TABLE_GAP = Decoration.line({class: 'cm-table-gap'});
 function tableDecorations(state) {
     if (!resolveImage) return Decoration.none;
     const frontEnd = frontMatterEnd(state.doc);
@@ -255,6 +259,11 @@ function tableDecorations(state) {
             if (node.name !== 'Table') return undefined;
             if (!(frontEnd >= 0 && node.from <= frontEnd) && !places.some((r) => r.from <= node.to && r.to >= node.from && !(r.from < node.from && r.to > node.to))) { // a selection that runs across the whole table leaves it drawn
                 ranges.push(Decoration.replace({widget: new TableWidget(state.doc.sliceString(node.from, node.to)), block: true}).range(node.from, node.to));
+                for (const n of [state.doc.lineAt(node.from).number - 1, state.doc.lineAt(node.to).number + 1]) { // the blank line each side is kept short, so the gap reads as one blank line, as in the preview
+                    if (n < 1 || n > state.doc.lines) continue;
+                    const gap = state.doc.line(n);
+                    if (/^\s*$/.test(gap.text)) ranges.push(TABLE_GAP.range(gap.from));
+                }
             }
             return false;
         },
@@ -267,18 +276,33 @@ const tables = StateField.define({
     provide: (f) => EditorView.decorations.from(f), // not atomic: Up and Down can enter a table, which then shows its text
 });
 
-/** Up or Down from the line next to a drawn table goes into it (the editor would step over a drawn block), so its text shows. */
+/** Up or Down from the line next to a drawn table goes into it (the editor would step over a drawn block), so its text shows. The column the cursor was at is kept through these steps, as it is through the editor's own. */
+let wantColumn = null; // {col, line}: the column to keep, and the line the last Up or Down is taken to have gone to
 const intoTable = (dir) => (view) => {
     const {state} = view;
     const sel = state.selection.main;
     if (!sel.empty) return false;
-    const n = state.doc.lineAt(sel.head).number + dir;
+    const here = state.doc.lineAt(sel.head);
+    const n = here.number + dir;
     if (n < 1 || n > state.doc.lines) return false;
     const next = state.doc.line(n);
     let hit = null;
     state.field(tables).between(next.from, next.to, (from, to, value) => { if (value.spec.block && from <= next.from && to >= next.to) hit = {from, to}; });
-    if (!hit) return false;
-    view.dispatch({selection: {anchor: dir > 0 ? hit.from : hit.to}, userEvent: 'select', scrollIntoView: true});
+    let target = null;
+    const own = sel.head - here.from;
+    const col = wantColumn && wantColumn.line === here.number ? wantColumn.col : own; // a run of Up and Down keeps the column it began at, also over the editor's own steps and when the cursor was put after a hidden mark (# )
+    wantColumn = {col, line: n, armed: true}; // armed: the move this key makes is the next change, which keeps the column
+    if (hit) {
+        target = state.doc.lineAt(dir > 0 ? hit.from : hit.to);
+    } else { // the short blank line beside a table: the editor's own step would pass over it (onto it, or off it), so it is stepped by line
+        let gap = false;
+        state.field(tables).between(Math.min(here.from, next.from), Math.max(here.from, next.from), (from, to, value) => { if (value.spec.class === 'cm-table-gap' && (from === here.from || from === next.from)) gap = true; });
+        if (!gap) { // the editor steps; when that goes over a short line, the column is put back by the next step
+            return false;
+        }
+        target = next;
+    }
+    view.dispatch({selection: {anchor: Math.min(target.from + col, target.to)}, userEvent: 'select', scrollIntoView: true});
     return true;
 };
 
@@ -407,11 +431,42 @@ const BUTTONS = [
     ['Table', 'Insert a table\u2026', null, inside(['Table'])], // opens the little wizard
 ];
 
+// Focus mode: everything but the sentence or the paragraph the cursor is in is dimmed.
+const DIM = Decoration.mark({class: 'cm-dim'});
+function focusDims(state, mode) {
+    const doc = state.doc;
+    const head = state.selection.main.head;
+    // The paragraph, found by lines (the text may be long): up and down from the cursor's line to a blank one.
+    let first = doc.lineAt(head), last = first;
+    if (/^\s*$/.test(first.text)) return Decoration.none; // between paragraphs: nothing is dimmed
+    while (first.number > 1 && !/^\s*$/.test(doc.line(first.number - 1).text)) first = doc.line(first.number - 1);
+    while (last.number < doc.lines && !/^\s*$/.test(doc.line(last.number + 1).text)) last = doc.line(last.number + 1);
+    let from = first.from, to = last.to;
+    if (mode === 'sentence') {
+        const part = doc.sliceString(from, to);
+        const s = sentenceAt(part, head - from);
+        [from, to] = [from + s.from, from + s.to];
+    }
+    const marks = [];
+    if (from > 0) marks.push(DIM.range(0, from));
+    if (to < doc.length) marks.push(DIM.range(to, doc.length));
+    return Decoration.set(marks);
+}
+const focusExtension = (mode) => (!mode ? [] : StateField.define({
+    create: (state) => focusDims(state, mode),
+    update: (value, tr) => (tr.docChanged || tr.selection ? focusDims(tr.state, mode) : value),
+    provide: (f) => [EditorView.decorations.from(f), EditorView.editorAttributes.from(f, (v) => (v.size ? {class: 'cm-focus-on'} : {}))], // a drawn table is a widget a mark cannot reach: it is dimmed by this class
+}));
+const TYPEWRITER = {top: 0.2, middle: 0.5, bottom: 0.8}; // where the cursor's line is held, as a share of the height
+const prefValue = (key, allowed) => { try { const v = localStorage.getItem(key) ?? ''; return allowed.includes(v) ? v : ''; } catch { return ''; } };
+const setValue = (key, v) => { try { localStorage.setItem(key, v); } catch { /* not remembered */ } };
+
 /**
  * `area` is the editor's textarea (already in the page, inside `area.parentNode`); `onKey(event)` is the editor's
- * key handler (save, undo, cancel); `render(markdown)` is the preview renderer, to find where the pictures are. Returns {button, install}: the Visual/Raw button for the edit bar, and the call that puts the editor in the page.
+ * key handler (save, undo, cancel); `render(markdown)` is the preview renderer, to find where the pictures are; `pictures`, when the
+ * page can keep pictures, is {pick(), path(path), data(name, base64)}, each giving the address to write or '' (a message has been shown). Returns {button, extras, install}: the Visual/Raw button for the edit bar, and the call that puts the editor in the page.
  */
-export function visualEditor(area, onKey, render = null) {
+export function visualEditor(area, onKey, render = null, pictures = null) {
     sources.clear();
     tableHtml.clear();
     resolveImage = render; // renders markdown the way the page will (the preview), so pictures get their real addresses
@@ -426,6 +481,27 @@ export function visualEditor(area, onKey, render = null) {
     cm.className = 'visual-cm';
     host.append(bar, cm);
     let view = null;
+    let focusMode = prefValue('edit.focus', ['paragraph', 'sentence']);   // '', 'paragraph' or 'sentence'
+    let typeMode = prefValue('edit.typewriter', ['top', 'middle', 'bottom']); // '' or where the cursor's line is held
+    const focusSlot = new Compartment();
+
+    // Typewriter scrolling: after the cursor moves, scroll so its line stays where the reader chose.
+    const keepLine = (v, again = 3) => v.requestMeasure({
+        read: () => {
+            const c = v.coordsAtPos(v.state.selection.main.head);
+            return c ? c.top - (cm.getBoundingClientRect().top + cm.clientHeight * TYPEWRITER[typeMode]) : null;
+        },
+        write: (delta) => {
+            if (delta === null || Math.abs(delta) <= 1) return;
+            cm.scrollTop += delta;
+            if (again > 0 && Math.abs(delta) > 40) requestAnimationFrame(() => { if (typeMode && view === v) keepLine(v, again - 1); }); // a long jump: the lines in between were only estimated, so look again
+        },
+    });
+    const ladder = selectionLadder(
+        () => view.state.doc.toString(),
+        () => ({from: view.state.selection.main.from, to: view.state.selection.main.to}),
+        (from, to) => view.dispatch({selection: {anchor: from, head: to}, scrollIntoView: true}),
+    );
 
     function mount() {
         view?.destroy();
@@ -434,16 +510,23 @@ export function visualEditor(area, onKey, render = null) {
             state: EditorState.create({
                 doc: area.value,
                 extensions: [
-                    EditorView.lineWrapping, drawSelection(), markdown({base: markdownLanguage}), touched, tables, liveMarkdown, steppedOver, afterMarks,
+                    EditorView.lineWrapping, drawSelection(), markdown({base: markdownLanguage}), touched, tables, liveMarkdown, steppedOver, afterMarks, focusSlot.of(focusExtension(focusMode)),
                     keymap.of([
+                        {key: 'Mod-Alt-ArrowUp', run: () => ladder.grow(), preventDefault: true}, {key: 'Mod-Alt-ArrowDown', run: () => ladder.shrink(), preventDefault: true},
                         {key: 'ArrowDown', run: intoTable(1)}, {key: 'ArrowUp', run: intoTable(-1)},
                         {key: 'Mod-b', run: wrap('**', '**', 'bold', {alone: '*'})}, {key: 'Mod-i', run: wrap('*', '*', 'italic', {alone: '*'})}, {key: 'Mod-k', run: link},
                         ...defaultKeymap, indentWithTab,
                     ]),
-                    EditorView.domEventHandlers({keydown: (e) => { onKey(e); return e.defaultPrevented; }}),
+                    EditorView.domEventHandlers({keydown: (e) => { onKey(e); return e.defaultPrevented; }, paste: (e) => onPaste(e)}),
                     EditorView.contentAttributes.of({spellcheck: 'true', 'aria-label': 'Markdown, shown as it will read'}),
                     EditorView.updateListener.of((u) => {
                         if (u.docChanged || u.selectionSet) showActive(u.state);
+                        if ((u.docChanged || u.selectionSet) && wantColumn) { if (wantColumn.armed) wantColumn.armed = false; else wantColumn = null; } // any other move or edit (a side arrow, typing, a click) makes the cursor's column the one to keep
+                        if (u.docChanged || u.selectionSet) {
+                            const r = u.state.selection.main;
+                            area.dispatchEvent(new CustomEvent('selectedtext', {detail: r.empty ? '' : u.state.doc.sliceString(r.from, r.to)}));
+                            if (typeMode && !u.transactions.some((t) => t.isUserEvent('select.pointer'))) keepLine(u.view);
+                        }
                         if (!u.docChanged) return;
                         area.value = u.state.doc.toString();
                         area.dispatchEvent(new Event('input'));
@@ -454,6 +537,43 @@ export function visualEditor(area, onKey, render = null) {
         showActive(view.state);
     }
 
+
+    // Pictures: a file chosen, dropped or pasted is stored beside the page by Go, then written in as ![alt](address) at the cursor.
+    const writePicture = (name, address) => {
+        const text = pictureMarkdown(name, address);
+        if (view && !host.hidden) {
+            view.dispatch(view.state.changeByRange((r) => ({changes: {from: r.from, to: r.to, insert: text}, range: EditorSelection.cursor(r.from + text.length)})), {scrollIntoView: true, userEvent: 'input.paste'});
+            view.focus();
+        } else {
+            area.setRangeText(text, area.selectionStart, area.selectionEnd, 'end');
+            area.dispatchEvent(new Event('input'));
+            area.focus();
+        }
+    };
+    let adding = Promise.resolve(); // one picture after another, so they land in the order they were given
+    const addPictures = (jobs) => { // jobs: [{name, store: () => Promise<address>}]
+        for (const job of jobs) adding = adding.then(async () => { const address = await job.store(); if (address) writePicture(job.name, address); });
+    };
+    const addPaths = (paths) => addPictures(paths.filter(isPictureName).map((path) => ({name: path, store: () => pictures.path(path)})));
+    const addFiles = (files) => addPictures(files.map((file) => ({
+        name: /^image\.\w+$/i.test(file.name) ? pastedName(new Date(), file.type) : file.name, // a screenshot has no name of its own
+        store: async function () { return pictures.data(this.name, await readBase64(file)); },
+    })));
+    const pickPicture = async () => {
+        const address = await pictures.pick();
+        if (address) writePicture(decodeURIComponent(address.split('/').pop()), address);
+    };
+    const onPaste = (e) => {
+        const files = [...(e.clipboardData?.files ?? [])].filter((f) => f.type.startsWith('image/'));
+        if (!pictures || !files.length) return false;
+        e.preventDefault();
+        addFiles(files);
+        return true;
+    };
+    if (pictures) {
+        area.addEventListener('paste', onPaste); // the text box; the visual editor has its own handler below
+        area.addEventListener('pictures', (e) => addPaths(e.detail ?? [])); // files dropped on the window (main.js tells us)
+    }
 
     // The table wizard: how many columns and rows, under the Table button.
     const wizard = document.createElement('form');
@@ -499,7 +619,14 @@ export function visualEditor(area, onKey, render = null) {
         const b = Object.assign(document.createElement('button'), {type: 'button', textContent: label, title});
         b.setAttribute('aria-label', title.replace(/ \(.*\)$/, ''));
         b.addEventListener('mousedown', (e) => e.preventDefault()); // keep the selection in the text
-        b.addEventListener('click', () => { if (!view) return; if (run) run(view); else toggleWizard(b); });
+        b.addEventListener('click', () => {
+            if (!view) return;
+            if (label === 'Image' && pictures) { // a page that can keep pictures: a file, or the address of one that is elsewhere
+                const at = b.getBoundingClientRect();
+                popupMenu(at.left, at.bottom + 2, [['Choose a file\u2026', pickPicture], ['Link to an address', () => run(view)]]);
+            } else if (run) run(view);
+            else toggleWizard(b);
+        });
         bar.append(b);
         if (active) marked.push([b, active]);
     }
@@ -520,6 +647,28 @@ export function visualEditor(area, onKey, render = null) {
         else selectArea(from, to, ...a);
     };
 
+    const cycle = (label, title, options, get, set) => {
+        const b = Object.assign(document.createElement('button'), {type: 'button', title});
+        const draw = () => { const v = get(); b.textContent = v ? `${label}: ${v}` : label; b.classList.toggle('on', Boolean(v)); b.setAttribute('aria-pressed', String(Boolean(v))); };
+        b.addEventListener('mousedown', (e) => e.preventDefault());
+        b.addEventListener('click', () => { set(options[(options.indexOf(get()) + 1) % options.length]); draw(); view?.focus(); });
+        draw();
+        return b;
+    };
+    const focusButton = cycle('Focus', 'Dim all but the paragraph or the sentence you are in', ['', 'paragraph', 'sentence'], () => focusMode, (v) => {
+        focusMode = v;
+        setValue('edit.focus', v);
+        view?.dispatch({effects: focusSlot.reconfigure(focusExtension(v))});
+    });
+    const typeButton = cycle('Typewriter', 'Keep the line you type on at the middle, the top or the bottom of the editor', ['', 'middle', 'top', 'bottom'], () => typeMode, (v) => {
+        typeMode = v;
+        setValue('edit.typewriter', v);
+        host.classList.toggle('typewriter', Boolean(v));
+        if (v && view) keepLine(view);
+    });
+    host.classList.toggle('typewriter', Boolean(typeMode));
+    const extras = [focusButton, typeButton];
+
     const button = document.createElement('button');
     button.type = 'button';
     let on = false;
@@ -527,6 +676,7 @@ export function visualEditor(area, onKey, render = null) {
         on = next;
         if (!on) closeWizard(false);
         if (on) { mount(); area.hidden = true; host.hidden = false; } else { view?.destroy(); view = null; host.hidden = true; area.hidden = false; }
+        for (const b of extras) b.classList.toggle('visual-hidden', !on); // focus and typewriter are for the visual editor
         button.textContent = on ? 'Raw' : 'Visual';
         button.title = on ? 'Show the markdown text' : 'Show the page as it reads, still editing the same text';
         button.setAttribute('aria-pressed', String(on));
@@ -537,5 +687,5 @@ export function visualEditor(area, onKey, render = null) {
     }
     button.addEventListener('click', () => { setPref(!on); show(!on); });
     // `install()` once the text box is in the page: the visual editor goes next to it, and shows if that was the last choice
-    return {button, install: () => { area.after(host); show(pref(), false); }}; // show() also sets the label, Visual or Raw
+    return {button, extras, install: () => { area.after(host); show(pref(), false); }}; // show() also sets the label, Visual or Raw
 }

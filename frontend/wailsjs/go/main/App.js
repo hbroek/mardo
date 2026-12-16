@@ -18,6 +18,14 @@ export function ActionsFolder() {
   return window['go']['main']['App']['ActionsFolder']();
 }
 
+export function AddImage(arg1, arg2, arg3) {
+  return window['go']['main']['App']['AddImage'](arg1, arg2, arg3);
+}
+
+export function AddImageData(arg1, arg2, arg3, arg4) {
+  return window['go']['main']['App']['AddImageData'](arg1, arg2, arg3, arg4);
+}
+
 export function AddPage(arg1, arg2, arg3) {
   return window['go']['main']['App']['AddPage'](arg1, arg2, arg3);
 }
@@ -130,6 +138,14 @@ export function DeletePage(arg1, arg2, arg3) {
   return window['go']['main']['App']['DeletePage'](arg1, arg2, arg3);
 }
 
+export function DeletePath(arg1) {
+  return window['go']['main']['App']['DeletePath'](arg1);
+}
+
+export function DeleteSitePages(arg1, arg2) {
+  return window['go']['main']['App']['DeleteSitePages'](arg1, arg2);
+}
+
 export function DownloadAs(arg1) {
   return window['go']['main']['App']['DownloadAs'](arg1);
 }
@@ -214,6 +230,14 @@ export function NetworkLog() {
   return window['go']['main']['App']['NetworkLog']();
 }
 
+export function NewFile(arg1, arg2) {
+  return window['go']['main']['App']['NewFile'](arg1, arg2);
+}
+
+export function NewFolder(arg1, arg2) {
+  return window['go']['main']['App']['NewFolder'](arg1, arg2);
+}
+
 export function NewTab() {
   return window['go']['main']['App']['NewTab']();
 }
@@ -230,8 +254,16 @@ export function PickFile() {
   return window['go']['main']['App']['PickFile']();
 }
 
+export function PickImage() {
+  return window['go']['main']['App']['PickImage']();
+}
+
 export function PrintNative() {
   return window['go']['main']['App']['PrintNative']();
+}
+
+export function QuitNow() {
+  return window['go']['main']['App']['QuitNow']();
 }
 
 export function ReadPage(arg1, arg2, arg3, arg4) {

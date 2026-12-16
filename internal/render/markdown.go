@@ -340,7 +340,7 @@ func resolveAttr(n *xhtml.Node, key string, base *url.URL, isImage bool) {
 		switch {
 		case !isImage:
 			n.Attr[i].Val = abs.String()
-		case imgproxy.Wanted(abs):
+		case imgproxy.WantedFor(abs, base):
 			n.Attr[i].Val = imgproxy.URL(abs.String())
 		case abs.Scheme == "http" || abs.Scheme == "https":
 			n.Attr[i].Val = abs.String()

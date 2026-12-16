@@ -87,3 +87,71 @@ func TestRenamePath(t *testing.T) {
 		t.Error("b.md was overwritten")
 	}
 }
+
+func TestNewFolderAndNewFile(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	c := &Core{}
+	dir, err := c.NewFolder("", "notes")
+	if err != nil || dir != filepath.Join(home, "notes") {
+		t.Fatalf("NewFolder = %q, %v", dir, err)
+	}
+	if _, err := c.NewFolder("", "notes"); err == nil {
+		t.Error("an existing name should be refused")
+	}
+	u, err := c.NewFile(dir, "today")
+	if err != nil || u == "" {
+		t.Fatalf("NewFile = %q, %v", u, err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "today.md")); err != nil {
+		t.Error("the file was not made with .md")
+	}
+	for _, tc := range []struct{ dir, name string }{
+		{dir, "today"}, {dir, "pic.png"}, {dir, "../x"}, {dir, ".hidden"}, {filepath.Dir(home), "x"}, {dir, ""},
+	} {
+		if _, err := c.NewFile(tc.dir, tc.name); err == nil {
+			t.Errorf("NewFile(%q, %q) should fail", tc.dir, tc.name)
+		}
+	}
+	if _, err := c.NewFolder(filepath.Dir(home), "x"); err == nil {
+		t.Error("a folder outside home should be refused")
+	}
+}
+
+func TestDeletePath(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	c := &Core{}
+	mk := func(rel, text string) string {
+		p := filepath.Join(home, rel)
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	note, png, full := mk("a.md", "x"), mk("p.png", "x"), mk("full/in.md", "x")
+	empty := filepath.Join(home, "empty")
+	if err := os.Mkdir(empty, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	mk("empty/.DS_Store", "")
+	if err := c.DeletePath(note); err != nil {
+		t.Errorf("a markdown file: %v", err)
+	}
+	if err := c.DeletePath(empty); err != nil {
+		t.Errorf("an empty folder: %v", err)
+	}
+	for _, p := range []string{png, filepath.Dir(full), home, filepath.Dir(home), "relative.md"} {
+		if err := c.DeletePath(p); err == nil {
+			t.Errorf("DeletePath(%q) should fail", p)
+		}
+	}
+	if _, err := os.Stat(full); err != nil {
+		t.Error("what was in a folder that was refused is gone")
+	}
+}

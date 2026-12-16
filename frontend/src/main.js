@@ -1,7 +1,7 @@
 import './style.css';
 import './schemes.css';
 import './pagestyles.css';
-import {RenderPreview, AddPage, DeletePage, SiteSearchHost, Anchor, GoTo, TabHistory, Navigate, Reload, Back, Forward, ClearHistory, FullHistory, About, BookmarkFor, NewTab, CloseTab, SummarizePage, ReadPage, SavePage, SaveSource, SetViewShown, PickFile, SaveNewDocument, TakeOpenRequests, NavigateAsIs, ShareItem, PrintNative, MarkdownVersions, SetMarkdownVersions, Bonbon, SetBonbon, FollowLink, StyleSheets, StyleSheet, OpenStylesFolder, ConvertPage, Actions, RunAction, OpenActionsFolder, EditActions, Favicon, ConnectOffer, ConnectStatus} from '../wailsjs/go/main/App';
+import {RenderPreview, AddImage, AddImageData, PickImage, AddPage, DeletePage, SiteSearchHost, Anchor, GoTo, TabHistory, Navigate, Reload, Back, Forward, ClearHistory, FullHistory, About, BookmarkFor, NewTab, CloseTab, SummarizePage, ReadPage, SavePage, SaveSource, SetViewShown, PickFile, SaveNewDocument, TakeOpenRequests, NavigateAsIs, ShareItem, PrintNative, QuitNow, MarkdownVersions, SetMarkdownVersions, Bonbon, SetBonbon, FollowLink, StyleSheets, StyleSheet, OpenStylesFolder, ConvertPage, Actions, RunAction, OpenActionsFolder, EditActions, Favicon, ConnectOffer, ConnectStatus} from '../wailsjs/go/main/App';
 import {OnFileDrop, EventsOn, BrowserOpenURL} from '../wailsjs/runtime/runtime';
 import {friendly, real, hasDocuments} from './address.js';
 import * as view from './view.js';
@@ -24,6 +24,7 @@ import {initCompare, openCompare} from './compare.js';
 import './phone.js';
 import './wide.js';
 import './imagealign.js';
+import {isPictureName} from './pictures.js';
 import * as finder from './find.js';
 import {hasNoBody} from './emptybody.js';
 import './linkstatus.js';
@@ -49,6 +50,22 @@ const focusAddress = () => { if (!document.documentElement.classList.contains('p
 
 const currentPage = () => active?.page ?? null;
 
+/** Can a picture be added to this page? A page on this computer keeps it beside itself; a page on a server, when it names where
+ * pictures go (imagesUrl). */
+const keepsPictures = (page) => Boolean(page?.url?.startsWith('file:') || page?.imagesUrl);
+
+/** What the editor needs to add a picture to `page`: each call gives the address to write in the page, or '' after saying why not. */
+function picturesFor(page) {
+    const {url} = page;
+    const where = page.imagesUrl ?? '';
+    const run = async (made) => { try { return await made; } catch (e) { toast(String(e).replace(/^Error: /, ''), true); return ''; } };
+    return {
+        pick: async () => { const path = await PickImage(); return path ? run(AddImage(url, where, path)) : ''; },
+        path: (path) => run(AddImage(url, where, path)),
+        data: (name, data) => run(AddImageData(url, where, name, data)),
+    };
+}
+
 /** The state of editing the active tab's source, for view.source. */
 function editor() {
     const tab = active;
@@ -67,6 +84,7 @@ function editor() {
         onDiff: () => { tab.showDiff = !tab.showDiff; render(); },
         onEdit: startEdit,
         preview: (text) => RenderPreview(text, tab.page?.url ?? ''),
+        pictures: keepsPictures(tab.page) ? picturesFor(tab.page) : null,
         onInput: (text) => {
             const now = Date.now();
             if (now - (tab.lastEdit ?? 0) > UNDO_PAUSE) remember(tab); // typing in one go is one step; a pause starts the next
@@ -165,10 +183,23 @@ function toggleEdit() {
     if (!dialog.open) dialog.showModal();
 }
 let closeAfter = null; // the tab whose page is to be closed once its unsaved changes are settled
+let quitting = false;  // the app is to quit once every tab's unsaved changes are settled
+const isDirty = (tab) => tab.draft != null && tab.draft !== tab.page?.source;
+/** Asks about the next tab with unsaved changes; with none left, the app quits. */
+function askBeforeQuit() {
+    if (!quitting) return;
+    const tab = tabs.find(isDirty);
+    if (!tab) { quitting = false; QuitNow(); return; }
+    activate(tab);
+    const dialog = $('unsaved-dialog');
+    if (!dialog.open) dialog.showModal();
+}
+EventsOn('before-quit', () => { if (quitting) return; quitting = true; askBeforeQuit(); });
+$('unsaved-dialog').addEventListener('cancel', () => { quitting = false; }); // Esc: keep editing, and do not quit
 for (const [id, act] of [
-    ['unsaved-keep', () => { closeAfter = null; }],
-    ['unsaved-discard', () => { const tab = active; const clear = closeAfter === tab; closeAfter = null; endEdit(tab); if (clear && tabs.includes(tab)) clearPage(tab); }],
-    ['unsaved-save', async () => { const tab = active; const clear = closeAfter === tab; closeAfter = null; await saveEdit(); if (clear && tab.draft == null && tabs.includes(tab)) clearPage(tab); }],
+    ['unsaved-keep', () => { closeAfter = null; quitting = false; }],
+    ['unsaved-discard', () => { const tab = active; const clear = closeAfter === tab; closeAfter = null; endEdit(tab); if (clear && tabs.includes(tab)) clearPage(tab); askBeforeQuit(); }],
+    ['unsaved-save', async () => { const tab = active; const clear = closeAfter === tab; closeAfter = null; await saveEdit(); if (clear && tab.draft == null && tabs.includes(tab)) clearPage(tab); if (isDirty(tab)) quitting = false; askBeforeQuit(); }], // a save that failed stops the quit
 ]) {
     $(id).addEventListener('click', () => { $('unsaved-dialog').close(); act(); });
 }
@@ -412,6 +443,7 @@ function render() {
         sourceBtn.innerHTML = editable ? pencilIcon : sourceIcon;
     }
     const editing = editable && active?.draft != null;
+    document.body.classList.toggle('editing-page', editing); // the drop outline says "opens a page", which is not what a drop does while editing
     sourceBtn.title = !editable ? 'Show source' : editing ? 'Stop editing (Ctrl/Cmd+E)' : 'Edit this page (Ctrl/Cmd+E)';
     sourceBtn.setAttribute('aria-label', !editable ? 'Show source' : editing ? 'Stop editing' : 'Edit this page');
     if (editable) sourceBtn.setAttribute('aria-pressed', String(editing)); // the pencil stays lit while editing
@@ -1393,9 +1425,29 @@ function menuOwnsKey(e, mod, key) {
     if (e.shiftKey) return key === 'a' || key === 'c' || key === 'g';
     return 'lrujbdtwseonfg[]'.includes(key) && key.length === 1;
 }
+// Text size of the page being read: Cmd/Ctrl + and - make it bigger and smaller, Cmd/Ctrl 0 puts it back.
+const TEXT_SCALES = [0.7, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5];
+function textScale(step) {
+    let scale = 1;
+    try { scale = Number(localStorage.getItem('text-scale')) || 1; } catch { /* default */ }
+    if (step !== undefined) {
+        let i = TEXT_SCALES.findIndex((s) => Math.abs(s - scale) < 0.001);
+        if (i < 0) i = 3;
+        scale = step === 0 ? 1 : TEXT_SCALES[Math.min(TEXT_SCALES.length - 1, Math.max(0, i + step))];
+        try { localStorage.setItem('text-scale', String(scale)); } catch { /* not remembered */ }
+    }
+    document.documentElement.style.setProperty('--text-scale', String(scale));
+}
+textScale();
+
 document.addEventListener('keydown', (e) => {
     const mod = isMac ? e.metaKey : e.ctrlKey;
     const key = e.key.toLowerCase();
+    if (mod && !e.altKey && (key === '=' || key === '+' || key === '-' || key === '_' || key === '0')) {
+        e.preventDefault();
+        textScale(key === '0' ? 0 : key === '-' || key === '_' ? -1 : 1);
+        return;
+    }
     if (isMac && menuOwnsKey(e, mod, key)) return; // the menu bar runs it and sends a "menu" event
     let handled = true;
     if ((mod || (!isMac && e.metaKey)) && !e.altKey && key === 'f' && !e.shiftKey) finder.open();
@@ -1428,7 +1480,15 @@ document.addEventListener('keydown', (e) => {
 
 // Drop a file anywhere on the window to open it.
 OnFileDrop((x, y, paths) => {
-    if (paths?.length) goActive((id) => Navigate(id, paths[0]));
+    if (!paths?.length) return;
+    if (active?.draft == null && paths.every(isPictureName)) return toast('To add a picture, start editing the page first, then drop it.', true); // a picture is not a page to open
+    if (active?.draft != null && paths.every(isPictureName)) { // while editing, a picture is added to the page, not opened
+        const box = $('content').querySelector('.source-edit');
+        if (box && keepsPictures(active.page)) box.dispatchEvent(new CustomEvent('pictures', {detail: paths}));
+        else toast('This page cannot keep pictures: the server has not said where they go.', true);
+        return;
+    }
+    goActive((id) => Navigate(id, paths[0]));
 }, true);
 
 // Files the system asks the app to open (double click, Open With, a second launch): a new tab each, except in an empty one.
@@ -1483,7 +1543,7 @@ function openBookmarkDialog() {
 bookmarkBtn.addEventListener('click', openBookmarkDialog);
 initMarkBar((url, newTab) => newTab ? openTab(url, {background: true}) : goActive((id) => Navigate(id, url)), {bookmark: (b) => openBookmark({bookmark: b}), folder: (f) => openBookmarkFolder({folder: f})});
 initBookmarks(() => { updateBookmarkIndicator(); refreshPanel(); renderMarkBar(); });
-initPanel((url, newTab) => newTab ? openTab(url) : goActive((id) => Navigate(id, url)), () => { updateBookmarkIndicator(); renderMarkBar(); });
+initPanel((url, newTab) => newTab ? openTab(url) : goActive((id) => Navigate(id, url)), () => { updateBookmarkIndicator(); renderMarkBar(); }, {kinds: addKinds, add: addPage});
 initStorage(() => { updateBookmarkIndicator(); refreshPanel(); renderMarkBar(); });
 initTagging(() => { updateBookmarkIndicator(); refreshPanel(); renderMarkBar(); });
 initOrganize(() => { updateBookmarkIndicator(); refreshPanel(); renderMarkBar(); });

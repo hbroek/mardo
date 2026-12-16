@@ -44,6 +44,7 @@ type Page struct {
 	Negotiated    bool      `json:"negotiated"`   // this address answered with markdown because it was asked to; it has a web page too
 	OwnAddress    string    `json:"ownAddress"`   // the address of this page under the name the site asks for (bonbon.json, cname)
 	EditURL       string    `json:"editUrl"`      // where the markdown can be saved with PUT, when the server allows it
+	ImagesURL     string    `json:"imagesUrl"`    // where a picture can be added for this page (a Link rel="collection" that takes images)
 	CanAdd        bool      `json:"canAdd"`       // the server lets a new page be added here (Allow: POST)
 	NewPages      []NewPage `json:"newPages"`     // what can be added here (bonbon.json, mardo.newPages), when CanAdd
 	CanDelete     bool      `json:"canDelete"`    // the server lets this page be removed (Allow: DELETE)

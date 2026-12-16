@@ -175,6 +175,7 @@ func (a *App) appMenu() *menu.Menu {
 // domReady points Edit > Select All at the page. It waits for the page because Wails
 // installs the menu bar when the window opens.
 func (a *App) domReady(context.Context) {
+	a.pageReady.Store(true)
 	// A goroutine: Wails cannot talk to the page from inside the menu's own callback, which runs on the UI thread.
 	onSelectAll = func() { go runtime.EventsEmit(a.ctx, "menu", "select-all") }
 	onMenu = func(id string) { go runtime.EventsEmit(a.ctx, "menu", id) }

@@ -16,6 +16,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"mardo/internal/about"
 	"mardo/internal/auth"
 )
 
@@ -31,9 +32,11 @@ const (
 
 	MaxBody = 10 << 20
 	Timeout = 15 * time.Second
-
-	userAgent = "mardo/0.1"
 )
+
+// userAgent names Mardo and its release, and says it is a markdown browser, so a site owner can tell who is asking.
+// It has no address: Mardo fetches what a person asks for, as a browser does, and a URL here marks a crawler.
+var userAgent = "Mardo/" + about.Version + " (Markdown Browser)"
 
 // Result is a fetched document.
 type Result struct {

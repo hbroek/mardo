@@ -17,6 +17,10 @@ export function Actions():Promise<Array<core.ActionInfo>>;
 
 export function ActionsFolder():Promise<string>;
 
+export function AddImage(arg1:string,arg2:string,arg3:string):Promise<string>;
+
+export function AddImageData(arg1:string,arg2:string,arg3:string,arg4:string):Promise<string>;
+
 export function AddPage(arg1:number,arg2:string,arg3:string):Promise<page.Page>;
 
 export function Anchor(arg1:number,arg2:string):Promise<page.Page>;
@@ -73,6 +77,10 @@ export function DeleteCredential(arg1:string):Promise<void>;
 
 export function DeletePage(arg1:number,arg2:string,arg3:string):Promise<page.Page>;
 
+export function DeletePath(arg1:string):Promise<void>;
+
+export function DeleteSitePages(arg1:string,arg2:Array<string>):Promise<number>;
+
 export function DownloadAs(arg1:string):Promise<string>;
 
 export function EditActions(arg1:number):Promise<page.Page>;
@@ -115,6 +123,10 @@ export function Navigator(arg1:string):Promise<Array<core.NavItem>>;
 
 export function NetworkLog():Promise<Array<fetch.Entry>>;
 
+export function NewFile(arg1:string,arg2:string):Promise<string>;
+
+export function NewFolder(arg1:string,arg2:string):Promise<string>;
+
 export function NewTab():Promise<number>;
 
 export function OpenActionsFolder():Promise<void>;
@@ -123,7 +135,11 @@ export function OpenStylesFolder():Promise<void>;
 
 export function PickFile():Promise<string>;
 
+export function PickImage():Promise<string>;
+
 export function PrintNative():Promise<void>;
+
+export function QuitNow():Promise<void>;
 
 export function ReadPage(arg1:string,arg2:string,arg3:string,arg4:string):Promise<core.AISummary>;
 

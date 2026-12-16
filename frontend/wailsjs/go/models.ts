@@ -980,6 +980,7 @@ export namespace page {
 	    negotiated: boolean;
 	    ownAddress: string;
 	    editUrl: string;
+	    imagesUrl: string;
 	    canAdd: boolean;
 	    newPages: NewPage[];
 	    canDelete: boolean;
@@ -1012,6 +1013,7 @@ export namespace page {
 	        this.negotiated = source["negotiated"];
 	        this.ownAddress = source["ownAddress"];
 	        this.editUrl = source["editUrl"];
+	        this.imagesUrl = source["imagesUrl"];
 	        this.canAdd = source["canAdd"];
 	        this.newPages = this.convertValues(source["newPages"], NewPage);
 	        this.canDelete = source["canDelete"];

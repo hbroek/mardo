@@ -489,6 +489,9 @@ func (b *Browser) loadPageAs(ctx context.Context, rawURL string, versions bool) 
 			return p
 		}
 	}
+	if img, ok := imagePage(p, res, base); ok {
+		return img
+	}
 	if fetch.IsMarkdown(res.ContentType) {
 		p = b.markdownPage(p, res, base)
 		p.Negotiated = versions && fetch.Negotiated(res)
@@ -527,6 +530,9 @@ func (b *Browser) markdownPageWith(p page.Page, res *fetch.Result, base *url.URL
 	p.CanAdd, p.CanDelete = fetch.CanAdd(res), fetch.CanDelete(res)
 	if p.EditURL = fetch.Editable(res); p.EditURL != "" || p.CanDelete {
 		p.ETag = res.Header.Get("ETag")
+	}
+	if p.EditURL != "" {
+		p.ImagesURL = fetch.ImageCollection(res)
 	}
 	if p.Title == "" {
 		p.Title = res.URL
