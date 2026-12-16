@@ -21,7 +21,7 @@ Plain text pages load fast, read well and are easy to keep, copy and hand to an 
 
 - **Asks for markdown.** Sends `Accept: text/markdown`, and looks for a `.md` version of ordinary pages and a site's `llms.txt`. Tables, task lists and footnotes render properly.
 - **Convert any page.** No markdown version? One click maps an HTML page's headings, lists, links, images and tables to markdown, or has your AI model rewrite it.
-- **Write it back.** Where a server allows it, Mardo turns into an editor and saves with `PUT`, using your saved login (or signing in with the site) and warning you if the page changed meanwhile. Where it allows, you can add and delete pages too.
+- **Write it back.** Where a server allows it, Mardo turns into an editor and saves with `PUT`, using your saved login (or signing in with the site) and warning you if the page changed meanwhile. Where it allows, you can add and delete pages too, and add pictures by dropping or pasting them.
 - **Bookmarks that you own.** Folders, descriptions, keywords and search by typing in the address bar. Keep them on your computer or in a LinkaGoGo folder.
 - **Tabs and history.** Tabs with their own history, restored on the next start. Back, Forward and Reload return you to where you were scrolling. History is itself a markdown page you can save.
 - **Private by default.** Logins for each site go in your system keychain and are sent only to that exact site. Nothing is sent to an AI service until you allow it.
@@ -29,8 +29,10 @@ Plain text pages load fast, read well and are easy to keep, copy and hand to an 
 - **Edit the page as it reads.** The **Visual** button in the edit bar shows the page the way it reads, with headings, pictures and tables drawn, and a formatting bar for bold, italic, links, lists, pictures and tables. You still edit the same markdown text, and **Raw** shows it. The line under the cursor shows its markdown.
 - **A site's own list.** A site can name a list of its pages in its `bonbon.json`, in the [open markdown bookmark format](https://github.com/hbroek/open-markdown-bookmark-format). A **Site** tab in the side panel shows it as folders and links, beside your bookmarks and files.
 - **Outlines as lists.** A table of contents (an OPML file such as `/.well-known/toc.opml`) opens as a list of links, in either mode.
+- **Add pictures.** In the editor, the **Image** button chooses a file, and a pasted or dropped picture works too. On your computer it is copied next to the page; on a server that says where pictures go, it is sent there, and the page links to it. A picture address, or a file, also opens on its own as a page.
+- **Write without distraction.** A word count with a daily goal, a **Focus** mode that dims all but the paragraph or sentence you are in, typewriter scrolling, and a key to grow the selection by word, sentence and paragraph.
 - **Preview as you write.** An optional live preview sits beside the editor, or below it, and follows what you type. A cheatsheet puts markdown syntax in the text with one click.
-- **Files next to your bookmarks.** Switch the side panel to the markdown and text files in your home folder. Pin a folder as the root, rename files and folders, and open a file in a tab.
+- **Files next to your bookmarks.** Switch the side panel to the markdown and text files in your home folder. Pin a folder as the root, make, rename and delete files and folders, and open a file in a tab.
 - **Your look.** Follows light and dark, with six color schemes, a full-width mode for big screens, and a button to float images left or right or center them.
 - **Page styles.** Set the text as Basic, Book, Classic, Mono or Newsprint, or with a CSS file of your own in a stylesheets folder. The format is the one Bonbon's stylesheets use, and a style only touches the page, never the toolbar.
 - **Send to.** A toolbar of actions sends the page you are reading, or the text you selected, to a service, an API or the clipboard, with its title and address filled in. Examples search Google, Claude or ChatGPT for the selection. An action is a small markdown file in an actions folder: what a bookmarklet does in a browser, without running any page code.
@@ -88,6 +90,15 @@ A switch for the markdown-only web, as the [charter](https://github.com/scriptin
 - **Read and edit in Mardo.** Pages are plain `.md` files. Open them, change them, add and delete them from Mardo; a save that would overwrite a newer version is refused.
 - **Publish what you choose.** Everything is private until a page says `publish: true`. Published pages go into an RSS 2.0 feed with `source:markdown`.
 - **Loosely joined.** Plain HTTP, OPML, a search and a `bonbon.json` that gives Mardo its Site tab. Free and open source, in about one source file.
+
+## Markdown Cloud
+
+[Markdown Cloud](https://www.markdown-cloud.com/) keeps your pages and pictures on a server, private until you publish them. It follows the same plain HTTP that Mardo speaks, so nothing in Mardo is made for it.
+
+- **Edit and add.** Open a page there, edit it and save with `PUT`, add a page, or delete one, with your saved login.
+- **Pictures by the standards.** A page names where its pictures go with a `Link` header (`rel="collection"`). Mardo sends the picture there with `POST` and a `Slug`, reads the `Location` it gets back and writes the link. A refusal, such as a plan's size limit, is shown as the server worded it.
+- **Private pictures show.** A picture on a private page is read with the same login, in the editor and on the page.
+- **Any server can do it.** The rules are in the README. A site that sends the same header and takes the same `POST` works the same way.
 
 ## Download
 

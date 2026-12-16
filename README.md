@@ -33,8 +33,12 @@ Want a server of your own for markdown? [mardo-r2](https://github.com/hbroek/mar
 - **Save page** (☰ menu, Cmd/Ctrl+S) writes a markdown page as it is, a feed as a document of its entries, and any other page as its title, address and links. The **Copy markdown** button at a page's top right (Cmd/Ctrl+Shift+C) puts the markdown on the clipboard.
 - Tabs, each with its own back/forward history; open tabs are restored on the next start (only the selected one is loaded right away). Cmd/Ctrl+click or middle-click a link to open it in a background tab; click a bookmark with Cmd/Ctrl, or right-click it, to open it in a new tab.
 - **Find and replace.** Cmd/Ctrl+F (Edit menu) finds in the page, the source and the editor, with a count and arrows; Option+Cmd+F or Ctrl+H adds Replace and Replace All while editing.
-- **Files panel** (desktop). The side panel switches between Bookmarks and Files, which lists the folders and the `.md`, `.markdown` and `.txt` files of your home folder; folders load when opened and a click opens the file in the page (Cmd/Ctrl+click for a new tab). Right-click a folder to **Pin as Root** (kept across runs; × unpins) or **Rename…**, a file to open it in a new tab or rename it; F2 renames. Everything stays inside the home folder and nothing is overwritten.
-- **Visual editor.** The **Visual** button in the edit bar shows the page the way it reads and keeps it editable, over the same markdown text (the hidden text box is still the one store, so saving, find and replace and undo work as before). Marks (`**`, `#`, link addresses) hide away from the cursor line and show on it. A formatting bar shows what the cursor is in (bold, italic, link, heading level, list, quote) and has buttons for them, plus **Image** and **Table** (a small wizard). Pictures and tables are drawn where they are; `{{page.title}}` and other front matter macros show their values. **Raw** goes back to the text box; the choice is remembered. The cheatsheet and the preview are for Raw.
+- **Files panel** (desktop). The side panel switches between Bookmarks and Files, which lists the folders and the `.md`, `.markdown` and `.txt` files of your home folder; folders load when opened and a click opens the file in the page (Cmd/Ctrl+click for a new tab). Right-click a folder to **Pin as Root** (kept across runs; × unpins), **Rename…**, add a **New Folder…** or **New File…** in it, or **Delete…** it when it is empty; a file can be opened in a new tab, renamed or deleted; F2 renames. Everything stays inside the home folder, nothing is overwritten, and a delete asks first and cannot be undone.
+- **Visual editor.** The **Visual** button in the edit bar shows the page the way it reads and keeps it editable, over the same markdown text (the hidden text box is still the one store, so saving, find and replace and undo work as before). Marks (`**`, `#`, link addresses) hide away from the cursor line and show on it. A formatting bar shows what the cursor is in (bold, italic, link, heading level, list, quote) and has buttons for them, plus **Image** (see *Adding pictures* below) and **Table** (a small wizard). Pictures and tables are drawn where they are; `{{page.title}}` and other front matter macros show their values. **Raw** goes back to the text box; the choice is remembered. The cheatsheet and the preview are for Raw.
+- **Adding pictures.** While editing, the **Image** button offers **Choose a file…** or **Link to an address**; pasting an image from the clipboard or dropping an image file on the window adds it too. On a page on your computer the picture is copied into the page's folder; on a page on a server it is sent to the address the page names for pictures. Either way the link `![name](picture.png)` is written at the cursor. PNG, JPEG, GIF and WebP, up to 15 MB: see **Adding pictures to a page** below.
+- **Writing aids.** A word count with an optional daily goal (click it), growing and shrinking the selection by word, sentence and paragraph (Cmd+Option+↑/↓, Ctrl+Alt+↑/↓ elsewhere), a **Focus** mode that dims all but the paragraph or sentence you are in (tables too), and **Typewriter** scrolling that holds the line you type on at the top, middle or bottom.
+- **Pictures as pages.** An address that is a PNG, JPEG, GIF or WebP, or the path of one on your computer, opens as a page showing the picture. Pictures on the page's own server are fetched with the login saved for it, so a private picture shows.
+- **Quitting** asks about each tab with unsaved changes: save, discard or keep editing. A save that fails stops the quit.
 - **Preview and cheatsheet** while editing. **Preview** in the edit bar shows the page as it will look, beside the text box or stacked below it (draggable divider, scrolls with the editor, choices remembered). **Cheatsheet** opens a panel of markdown syntax; choosing an entry puts it in the text, around the selection if there is one.
 - **Right-click menu** (desktop). On a link: open (in a tab, as the web page, in your browser), download the file, bookmark, copy (also as a markdown link) or share. On selected text: copy, copy as a quote, copy a link that highlights it (`#:~:text=`, which Mardo also follows), explain, simplify, translate, find, search bookmarks or the web, share. On an image: open, save, copy. Elsewhere: back, reload, copy markdown, save, print, find, source, edit, summarize.
 - **Images** can be floated left or right or centered with the button beside the full-width one. Back, Forward and Reload return to the scroll position you left.
@@ -177,6 +181,34 @@ How credentials are handled:
 Files live in the user config directory (`~/Library/Application Support/mardo` on macOS,
 `%AppData%\mardo` on Windows, `~/.config/mardo` on Linux): `history.json`, `history.md`,
 `credentials.json` (site names only, no secrets) and `cookies.bin`.
+
+## Adding pictures to a page
+
+**On your computer.** A picture added to a page opened from disk is copied into the page's own folder, named from the file (lower case, words joined by dashes, the ending from what the picture really is). A name that is taken becomes `name-2.png`; an existing file is never replaced. The type is read from the bytes, so a text file named `.png` is refused.
+
+**On a server.** Mardo knows no service by name: it reads what the page's own response says, as it does for saving. A page that can be edited and allows pictures says where they go with a `Link` header (RFC 8288):
+
+```
+Link: </u/henry/trip/>; rel="collection"; type="image/png, image/jpeg, image/gif, image/webp"
+```
+
+The address may be relative and must be on the page's own server; a page that names none shows no picture upload. Mardo then sends the picture to it (RFC 5023 §9, media collections):
+
+```
+POST /u/henry/trip/
+Content-Type: image/png
+Slug: Beach.png
+Authorization: …
+
+<the bytes>
+```
+
+- The answer is `201 Created` with a `Location` for the stored picture, which may carry another name (`beach-2.png`) if the name was taken. Mardo writes a link to it relative to the page, whatever the server's layout.
+- A refusal is shown as the server wrote it. A body of type `application/problem+json` (RFC 9457) is shown as its `title` and `detail`, so a plan limit or a size reads in words. `503` with `Retry-After` is waited for once, then reported; several pictures go one after another.
+- A redirect is never followed for a picture, and a `Location` on another site is not used. Credentials go only to the page's own server.
+- Whether a picture is private or public is the server's decision; Mardo sends no such choice. A private picture is read back with the same login as the page.
+
+[Markdown Cloud](https://www.markdown-cloud.com/) does this, so a page there takes pictures by drop, paste or the **Image** menu, and Mardo shows them even on a private page. Any other server that sends the `Link` header and takes the `POST` gets the same.
 
 ## Front matter and macros
 

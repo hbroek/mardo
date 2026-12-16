@@ -136,6 +136,7 @@ If a site is built on one of these platforms, its pages are probably available a
 | **Hugo** (static sites) | Can output a Markdown version of every page through output formats |
 | **wako** (wiki) | A wiki that keeps plain Markdown in SQLite; `.md` and `Accept: text/markdown` on every page. [Source](https://github.com/hbroek/wako) |
 | **mardo-r2** (Cloudflare R2) | Your own Markdown pages, edited with Mardo and published with `publish: true`. [Source](https://github.com/hbroek/mardo-r2) |
+| **Markdown Cloud** ([markdown-cloud.com](https://www.markdown-cloud.com/)) | Pages and pictures kept for you on a server, private until published. Serves Markdown, and Mardo edits pages there and adds pictures to them |
 | **Weft** ([weftseed.com](https://weftseed.com)) | A place to write on the open web: posts are written in Markdown and followed with a feed reader |
 
 ---

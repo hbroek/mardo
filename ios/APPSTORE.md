@@ -56,16 +56,15 @@ WRITE
 PRIVATE
 - No account, no ads, no tracking. Your bookmarks and settings stay on your device. Mardo is free and open source.
 
-**What's new (0.20.1)** (4000 max):
+**What's new (0.21.0)** (4000 max):
 ```
-- Visual editor: a Visual button in the edit bar shows the page the way it reads while you edit the same markdown text. Pictures and tables are drawn, a formatting bar shows what the cursor is in and adds bold, italic, links, lists, pictures and tables, and {{page.title}} and other macros show their values. Raw goes back to the text.
-- A Site tab in the bookmarks panel shows the list a site names in its bonbon.json (mardo.navigator), in the open markdown bookmark format.
-- A table of contents (.opml) opens as a list of links.
-- A site's own search results show in either mode, and after you sign in, Mardo looks at the site again.
-- The console shows request and response bodies, with tokens hidden.
+- Add a picture to a page: the Image button in the editor chooses a file, and you can paste or drop a picture too. On a page on your device it is copied next to the page. On a page on a server that says where pictures go with a Link header (Markdown Cloud does), it is sent there with a POST, and the page links to it. A refusal, such as a plan's size limit, is shown as the server worded it.
+- A picture address, or a picture file, opens as a page showing the picture. A private picture on a site you are signed in to shows too.
+- Writing aids: a word count with a daily goal, a Focus mode that dims all but the paragraph or sentence you are in, and typewriter scrolling.
 - Fixes and polish.
 ```
 
+Previous (0.20.1): Preview and Stack beside Visual in the edit bar.
 Previous (0.20.0): the Visual editor, a Site tab, OPML outlines as lists, and console bodies.
 Previous (0.19.3): Sign in with a site (OAuth), "Sign in to edit", adding and deleting pages on a server that allows it, a magnifier for a site's search, anchors in Back and Forward, a tab menu, addresses for headings, and a bookmarks toolbar under Send to.
 
