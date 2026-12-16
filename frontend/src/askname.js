@@ -53,7 +53,7 @@ export function confirmAction({title, text, ok = 'Delete', run}) {
         actions.append(cancel, Object.assign(document.createElement('span'), {className: 'spacer'}), go);
         const form = document.createElement('form');
         form.method = 'dialog';
-        form.append(Object.assign(document.createElement('h2'), {textContent: title}), Object.assign(document.createElement('p'), {textContent: text}), error, actions);
+        form.append(Object.assign(document.createElement('h2'), {textContent: title}), Object.assign(document.createElement('p'), {textContent: text, style: 'white-space: pre-line; overflow-wrap: anywhere'}), error, actions);
         const dialog = document.createElement('dialog');
         dialog.append(form);
         document.body.append(dialog);

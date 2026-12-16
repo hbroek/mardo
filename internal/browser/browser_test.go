@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -394,5 +395,16 @@ func TestALocalPictureFileShowsThePicture(t *testing.T) {
 	p := b.Navigate(context.Background(), 1, fetch.FileURL(file))
 	if p.Kind != page.KindMarkdown || !strings.Contains(p.HTML, "<img") || p.Title != "Beach.PNG" {
 		t.Errorf("%+v", p)
+	}
+}
+
+func TestAPictureAddressCannotWriteMarkdown(t *testing.T) {
+	u, _ := url.Parse("https://x.test/a.png?q=>)[click](https://evil.test)<b>&r=`x`")
+	got := pictureAddress(u)
+	if strings.ContainsAny(got, "<>()` ") {
+		t.Errorf("address %q still holds something that ends or starts markdown", got)
+	}
+	if alt := pictureAlt("a](https://evil.test) ![x *b* `c` <i>.png"); strings.ContainsAny(alt, "[]()*`<>!") {
+		t.Errorf("alt %q", alt)
 	}
 }

@@ -38,8 +38,7 @@ func imagePage(p page.Page, res *fetch.Result, base *url.URL) (page.Page, bool) 
 	if name == "" || name == "." || name == "/" {
 		name = base.Host
 	}
-	alt := strings.NewReplacer("[", "", "]", "", "\n", " ").Replace(name)
-	src := fmt.Sprintf("![%s](<%s>)\n", alt, base.String())
+	src := fmt.Sprintf("![%s](<%s>)\n", pictureAlt(name), pictureAddress(base))
 	html, _, err := render.MarkdownWith([]byte(src), base, nil)
 	if err != nil {
 		p.Kind, p.Error = page.KindError, err.Error()
@@ -48,4 +47,23 @@ func imagePage(p page.Page, res *fetch.Result, base *url.URL) (page.Page, bool) 
 	p.Kind, p.HTML, p.Source, p.Title = page.KindMarkdown, html, src, name
 	p.ContentType = kind
 	return p, true
+}
+
+// pictureAlt is a file name made safe to sit between ![ and ]: nothing in it can be read as markdown.
+func pictureAlt(name string) string {
+	return strings.Map(func(r rune) rune {
+		switch r {
+		case '[', ']', '\\', '`', '*', '_', '<', '>', '!', '(', ')', '&', '#', '|', '~':
+			return -1
+		case '\n', '\r', '\t':
+			return ' '
+		}
+		return r
+	}, name)
+}
+
+// pictureAddress is the address written between < and >: what could end it, or start something else, is percent-encoded,
+// the query included (an address is the server's to choose, and a picture can be at one that holds a >).
+func pictureAddress(u *url.URL) string {
+	return strings.NewReplacer("<", "%3C", ">", "%3E", "\\", "%5C", " ", "%20", "(", "%28", ")", "%29", "\n", "%0A", "\r", "%0D", "\t", "%09", "`", "%60").Replace(u.String())
 }

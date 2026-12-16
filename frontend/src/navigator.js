@@ -46,13 +46,21 @@ function menu(e, names, first = [], last = []) {
 
 const urlsIn = (list) => list.flatMap((i) => (i.url ? [i.url] : urlsIn(i.items ?? [])));
 
+/** The addresses a delete would reach, as paths on the site, so the reader sees what the list really names (the first few). */
+function addressesOf(urls) {
+    const path = (u) => { try { const x = new URL(u); return decodeURIComponent(x.pathname) + x.search; } catch { return u; } };
+    const shown = urls.slice(0, 8).map((u) => `\u2022 ${path(u)}`);
+    if (urls.length > shown.length) shown.push(`\u2026 and ${urls.length - shown.length} more`);
+    return shown.join('\n');
+}
+
 /** Asks, then deletes the pages `urls` from the site's server. `what` names them in the question. */
 async function deletePages(urls, what) {
     if (!urls.length) return;
     const host = new URL(wanted).host;
     const ok = await confirmAction({
         title: urls.length === 1 ? 'Delete this page?' : `Delete ${urls.length} pages?`,
-        text: `${what} will be deleted from ${host}. This cannot be undone.`,
+        text: `${what} will be deleted from ${host}. This cannot be undone.\n\n${addressesOf(urls)}`,
         run: async () => {
             try { await DeleteSitePages(wanted, urls); } catch (e) { await showNavigator(wanted, true); throw e; } // what went before is gone from the list
         },
