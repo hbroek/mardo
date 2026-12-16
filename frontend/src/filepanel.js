@@ -1,6 +1,7 @@
 // The Files view of the side panel: the folders and the markdown and text files in the home folder.
 // Folders open on a click and are listed only when they are shown; a file opens in the page.
 import {svgIcon} from './icons.js';
+import {isPictureName} from './pictures.js';
 import {ListFolder, RenamePath, NewFolder, NewFile, DeletePath} from '../wailsjs/go/main/App';
 import {askName, confirmAction} from './askname.js';
 import {popupMenu} from './contextmenu.js';
@@ -158,7 +159,8 @@ function folderRow(e, depth) {
 
 function fileRow(e, depth) {
     const go = (ev) => onOpenUrl(e.url, Boolean(ev?.metaKey || ev?.ctrlKey));
-    const label = el('button', {type: 'button', className: 'tree-label plain', tabIndex: -1, title: e.path, textContent: e.name, onclick: go});
+    const label = el('button', {type: 'button', className: 'tree-label plain', tabIndex: -1, title: e.path, onclick: go},
+        el('span', {className: 'folder-name'}, svgIcon(isPictureName(e.name) ? 'picture' : 'page'), e.name));
     const r = row(`d:${e.path}`, depth + 1, label); // one level in, like a bookmark under its folder
     r.setAttribute('aria-label', e.name);
     r.addEventListener('contextmenu', (ev) => { // right click: open in a new tab

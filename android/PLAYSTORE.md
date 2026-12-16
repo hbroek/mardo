@@ -9,19 +9,20 @@ make android-bundle CODE=2        # CODE is the versionCode: it must go up with 
 ```
 
 The signed bundle is `android/app/build/outputs/bundle/release/app-release.aab`. The version name is
-`0.21.1` unless you pass `-PversionName=...` to Gradle. It is signed with the upload key from
+`0.21.2` unless you pass `-PversionName=...` to Gradle. It is signed with the upload key from
 `android/keystore.properties` and `android/mardo-upload.jks`. Neither is in the repository: keep a copy of
 both somewhere safe (a password manager). Google re-signs the app with its own key (Play App Signing),
 so a lost upload key can be reset through Play support, but it is a hassle.
 
 ## Release notes
 
-**What's new (0.21.1)** (500 max):
+**What's new (0.21.2)** (500 max):
 ```
 - Add a picture to a page: choose a file, or paste or drop one. On a server that names where pictures go (Markdown Cloud does), it is sent there.
 - A picture address opens as a page.
 - Writing aids: a word goal, a Focus mode and typewriter scrolling.
 - Safer: a picture address cannot add text to the page, and a delete lists the pages it reaches.
+- Icons for pages and pictures in the Site and Files lists.
 - Fixes and polish.
 ```
 

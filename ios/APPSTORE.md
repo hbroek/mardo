@@ -56,12 +56,13 @@ WRITE
 PRIVATE
 - No account, no ads, no tracking. Your bookmarks and settings stay on your device. Mardo is free and open source.
 
-**What's new (0.21.1)** (4000 max):
+**What's new (0.21.2)** (4000 max):
 ```
 - Add a picture to a page: the Image button in the editor chooses a file, and you can paste or drop a picture too. On a page on your device it is copied next to the page. On a page on a server that says where pictures go with a Link header (Markdown Cloud does), it is sent there with a POST, and the page links to it. A refusal, such as a plan's size limit, is shown as the server worded it.
 - A picture address, or a picture file, opens as a page showing the picture. A private picture on a site you are signed in to shows too.
 - Writing aids: a word count with a daily goal, a Focus mode that dims all but the paragraph or sentence you are in, and typewriter scrolling.
 - Safer: the address of a picture cannot add text or links to the page, and deleting pages from a site's list first shows which pages it reaches.
+- Pages and pictures have icons in the Site and Files lists.
 - Fixes and polish.
 ```
 

@@ -4,6 +4,8 @@ import {Navigator, DeleteSitePages} from '../wailsjs/go/main/App';
 import {popupMenu} from './contextmenu.js';
 import {askName, confirmAction} from './askname.js';
 import {svgIcon} from './icons.js';
+import {isPictureName} from './pictures.js';
+import {addressesOf} from './addresses.js';
 import {friendly} from './address.js';
 
 const tree = document.getElementById('navigator-tree');
@@ -46,14 +48,6 @@ function menu(e, names, first = [], last = []) {
 
 const urlsIn = (list) => list.flatMap((i) => (i.url ? [i.url] : urlsIn(i.items ?? [])));
 
-/** The addresses a delete would reach, as paths on the site, so the reader sees what the list really names (the first few). */
-function addressesOf(urls) {
-    const path = (u) => { try { const x = new URL(u); return decodeURIComponent(x.pathname) + x.search; } catch { return u; } };
-    const shown = urls.slice(0, 8).map((u) => `\u2022 ${path(u)}`);
-    if (urls.length > shown.length) shown.push(`\u2026 and ${urls.length - shown.length} more`);
-    return shown.join('\n');
-}
-
 /** Asks, then deletes the pages `urls` from the site's server. `what` names them in the question. */
 async function deletePages(urls, what) {
     if (!urls.length) return;
@@ -94,13 +88,17 @@ async function newFolder(names) {
     onOpenUrl(folderAddress(names) + encodeURIComponent(name.replace(/\s+/g, '-')) + '/', false);
 }
 
+/** Whether a link is to a picture, by the ending of its address. */
+const isPicture = (u) => { try { return isPictureName(new URL(u).pathname); } catch { return false; } };
+
 function rows(items, depth, path, names = []) {
     const out = [];
     for (const item of items) {
         if (item.url) {
             const go = (e) => onOpenUrl(item.url, Boolean(e?.metaKey || e?.ctrlKey));
             const row = el('div', {className: 'tree-row', role: 'treeitem'},
-                el('button', {type: 'button', className: 'tree-label plain', title: item.description ? `${friendly(item.url)}\n${item.description}` : friendly(item.url), textContent: item.name, onclick: go}));
+                el('button', {type: 'button', className: 'tree-label plain', title: item.description ? `${friendly(item.url)}\n${item.description}` : friendly(item.url), onclick: go},
+                    el('span', {className: 'folder-name'}, svgIcon(isPicture(item.url) ? 'picture' : 'page'), item.name)));
             row.style.paddingLeft = `${8 + (depth + 1) * 16}px`;
             row.addEventListener('contextmenu', (e) => { e.preventDefault(); menu(e, names, [['Open in New Tab', () => onOpenUrl(item.url, true)], null], [['Delete Page\u2026', () => deletePages([item.url], `\u201c${item.name}\u201d`)]]); });
             out.push(row);
