@@ -14,6 +14,8 @@ Where a link is allowed to start an app, the link can also be written for the ap
 mardo://open?url=ADDRESS
 ```
 
+On iPhone and iPad the page shows Safari's banner for the app (Open when Mardo is installed, Get when it is not). On Android a button opens Mardo, or the Play Store page when it is not installed.
+
 Only web addresses (`http` and `https`) open. A link shows a page, as if its address had been typed; it cannot open a file or do anything else.
 
 [Download Mardo](https://github.com/hbroek/mardo/releases/latest) · [About Mardo](index.md)

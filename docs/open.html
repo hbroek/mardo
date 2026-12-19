@@ -18,6 +18,20 @@ code,.address{font:15px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;overflow
 [hidden]{display:none}
 @media(prefers-color-scheme:dark){body{background:#15141a;color:#e8e6f0}a{color:#a5a0ff}.address{background:#25233a}.button{background:#6d63ff}}
 </style>
+<script>
+// Safari's banner for the iPhone and iPad app: Open (with this page's link) when Mardo is installed, Get when it is not.
+(function () {
+  var content = 'app-id=6830193468';
+  try {
+    var u = new URL(new URLSearchParams(location.search).get('url') || '');
+    if ((u.protocol === 'https:' || u.protocol === 'http:') && u.host && u.href.length <= 8000) content += ', app-argument=mardo://open?url=' + encodeURIComponent(u.href);
+  } catch (e) { /* no address: the banner only opens the app */ }
+  var meta = document.createElement('meta');
+  meta.name = 'apple-itunes-app';
+  meta.content = content;
+  document.head.appendChild(meta);
+})();
+</script>
 <script defer data-domain="mardo.henryvandenbroek.com" src="https://analytics.henryvandenbroek.com/js/webpulse.js"></script>
 </head>
 <body>
@@ -27,6 +41,7 @@ code,.address{font:15px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;overflow
 <p>This link opens the page below in the Mardo app:</p>
 <code class="address" id="address"></code>
 <p><a class="button" id="launch" href="#">Open in Mardo</a> <a href="https://github.com/hbroek/mardo/releases/latest">Get Mardo</a></p>
+<p id="iosnote" hidden>On iPhone and iPad, use the banner at the top of the page: it opens the page in Mardo, or takes you to the App Store to get it.</p>
 <p id="note">If nothing happens, Mardo is not installed on this device, or this browser did not pass the link on. Mardo is free and open source, for macOS, Windows, Linux, iPhone, iPad and Android.</p>
 <p><a id="plain" href="#">Open the page in this browser instead</a></p>
 </div>
@@ -48,13 +63,23 @@ code,.address{font:15px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;overflow
   } catch (e) { /* not an address */ }
   if (!target || target.length > 8000) return;
   var link = 'mardo://open?url=' + encodeURIComponent(target);
+  var ua = navigator.userAgent;
+  var ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var android = /Android/.test(ua);
+  // Android: an intent link goes to the Play Store when Mardo is not installed. iPhone and iPad: a link to an app that is
+  // not there is an error in Safari, so the banner at the top is the way in; the button is for those who have the app.
+  if (android) {
+    link = 'intent://open?url=' + encodeURIComponent(target) + '#Intent;scheme=mardo;package=com.henryvandenbroek.mardo;S.browser_fallback_url=' +
+      encodeURIComponent('https://play.google.com/store/apps/details?id=com.henryvandenbroek.mardo') + ';end';
+  }
   document.getElementById('address').textContent = target;
   document.getElementById('launch').href = link;
   document.getElementById('plain').href = target;
   document.getElementById('page').hidden = false;
   document.getElementById('howto').hidden = true;
   document.title = 'Open in Mardo';
-  setTimeout(function () { location.href = link; }, 300); // the app starts at once; the page stays for those who do not have it
+  if (ios) document.getElementById('iosnote').hidden = false;
+  else setTimeout(function () { location.href = link; }, 300); // the app starts at once; the page stays for those who do not have it
 })();
 </script>
 </body>
