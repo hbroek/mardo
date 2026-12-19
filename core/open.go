@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"mardo/internal/fetch"
 	"mardo/internal/openlink"
 )
 
@@ -40,7 +41,7 @@ func OpenablePath(workDir, arg string) (string, bool) {
 		if err != nil || (u.Host != "" && u.Host != "localhost") {
 			return "", false
 		}
-		arg = u.Path
+		arg = fetch.FilePath(u) // /C:/x on Windows is C:\x
 	}
 	switch filepath.Ext(arg) {
 	case ".md", ".markdown", ".mdown", ".txt":

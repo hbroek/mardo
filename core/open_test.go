@@ -4,6 +4,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"mardo/internal/fetch"
 )
 
 func TestOpenRequests(t *testing.T) {
@@ -65,8 +67,9 @@ func TestOpenablePathTakesLinksAndFileAddresses(t *testing.T) {
 	if p, ok := OpenablePath("/w", "mardo://open?url=https%3A%2F%2Fexample.com%2Fa.md"); !ok || p != "https://example.com/a.md" {
 		t.Errorf("link = %q, %v", p, ok)
 	}
-	if p, ok := OpenablePath("/w", "file:///Users/me/My%20Notes/a.md"); !ok || p != "/Users/me/My Notes/a.md" {
-		t.Errorf("file address = %q, %v", p, ok)
+	doc := filepath.Join(t.TempDir(), "My Notes", "a.md")
+	if p, ok := OpenablePath("/w", fetch.FileURL(doc)); !ok || p != doc {
+		t.Errorf("file address = %q, %v; want %q", p, ok, doc)
 	}
 	if _, ok := OpenablePath("/w", "file://otherhost/a.md"); ok {
 		t.Error("a file on another host was accepted")
