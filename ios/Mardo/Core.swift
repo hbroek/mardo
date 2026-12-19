@@ -6,6 +6,15 @@ import Mardo // the Go core, from gomobile (Mobile* names)
 final class Core {
     static let scheme = "mardo"
 
+    /// The core of the running app, and a link that came before it was up (a mardo://open?url=… that started the app).
+    static var current: Core?
+    static var pendingLink: String?
+
+    /// A link the system handed the app: it opens the page it names, or waits for the core to start.
+    static func open(_ url: URL) {
+        if let core = current { _ = core.engine.open(url.absoluteString) } else { pendingLink = url.absoluteString }
+    }
+
     private(set) var engine: MobileEngine!
     let host = DeviceHost()
     let bridge = Bridge()
@@ -20,6 +29,8 @@ final class Core {
         engine = MobileNew(dir.path, Keychain(), host)
         bridge.engine = engine
         assets.engine = engine
+        Core.current = self
+        if let link = Core.pendingLink { _ = engine.open(link); Core.pendingLink = nil }
     }
 
     func attach(_ web: WKWebView) {

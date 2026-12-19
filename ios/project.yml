@@ -9,7 +9,7 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "0.21.2"
+    MARKETING_VERSION: "0.22.0"
     CURRENT_PROJECT_VERSION: "1"
 targets:
   Mardo:
@@ -35,6 +35,10 @@ targets:
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        CFBundleURLTypes:                      # mardo://open?url=… opens a page (the app's own mardo://app is a different thing: it never leaves the web view)
+          - CFBundleURLName: com.henryvandenbroek.mardo
+            CFBundleURLSchemes: [mardo]
+            CFBundleTypeRole: Viewer
         UIFileSharingEnabled: true            # saved pages are in the Files app, under Mardo
         LSSupportsOpeningDocumentsInPlace: true
         ITSAppUsesNonExemptEncryption: false  # only the standard HTTPS the system provides, so no export paperwork per build

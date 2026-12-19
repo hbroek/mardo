@@ -115,3 +115,21 @@ func TestAssetServesTheHandler(t *testing.T) {
 		t.Errorf("Asset = %+v, %v", a, err)
 	}
 }
+
+func TestOpenQueuesALinkForThePage(t *testing.T) {
+	host := &fakeHost{}
+	e := New("", fakeSecrets{}, host)
+	if e.Open("mardo://open?url=file%3A%2F%2F%2Fetc%2Fpasswd") || e.Open("https://example.com/") {
+		t.Fatal("something that is not a page link was accepted")
+	}
+	if !e.Open("mardo://open?url=https%3A%2F%2Fexample.com%2Fa.md") {
+		t.Fatal("a page link was refused")
+	}
+	var got []string
+	if a := call(t, e, "TakeOpenRequests", "[]"); json.Unmarshal(a.OK, &got) != nil || len(got) != 1 || got[0] != "https://example.com/a.md" {
+		t.Fatalf("queued = %s", a.OK)
+	}
+	if len(host.events) == 0 || !strings.HasPrefix(host.events[len(host.events)-1], "open-requests") {
+		t.Errorf("the page was not told: %v", host.events)
+	}
+}

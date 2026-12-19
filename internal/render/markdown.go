@@ -15,6 +15,7 @@ import (
 	"mardo/internal/fetch"
 	"mardo/internal/imgproxy"
 	"mardo/internal/localfile"
+	"mardo/internal/openlink"
 
 	"github.com/microcosm-cc/bluemonday"
 	"github.com/yuin/goldmark"
@@ -50,6 +51,8 @@ var policy = newPolicy()
 
 func newPolicy() *bluemonday.Policy {
 	p := bluemonday.UGCPolicy()
+	// A link that opens a page in Mardo (mardo://open?url=…) is a link to that page; any other mardo: address is not a link.
+	p.AllowURLSchemeWithCustomPolicy("mardo", func(u *url.URL) bool { _, ok := openlink.Parse(u.String()); return ok })
 	p.AllowAttrs("id").Matching(regexp.MustCompile(`^[\w\-.:%]+$`)).OnElements("h1", "h2", "h3", "h4", "h5", "h6", "li", "sup")
 	p.AllowAttrs("id", "name").Matching(regexp.MustCompile(`^[\w\-.:]+$`)).OnElements("a")
 	p.AllowAttrs("type").Matching(regexp.MustCompile(`^checkbox$`)).OnElements("input")

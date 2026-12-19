@@ -408,3 +408,22 @@ func TestAPictureAddressCannotWriteMarkdown(t *testing.T) {
 		t.Errorf("alt %q", alt)
 	}
 }
+
+func TestALinkThatOpensAPageOpensThePage(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/markdown")
+		w.Write([]byte("# The page\n"))
+	}))
+	defer srv.Close()
+	b := New(history.Open(""), fetch.NewFetcher(nil, nil))
+	ctx := context.Background()
+	link := "mardo://open?url=" + url.QueryEscape(srv.URL+"/a.md")
+	for name, p := range map[string]page.Page{"Navigate": b.Navigate(ctx, 1, link), "Follow": b.Follow(ctx, 2, link), "NavigateAsIs": b.NavigateAsIs(ctx, 3, link)} {
+		if p.Title != "The page" || p.URL != srv.URL+"/a.md" {
+			t.Errorf("%s: %q at %q (%s)", name, p.Title, p.URL, p.Error)
+		}
+	}
+	if p := b.Navigate(ctx, 1, "mardo://open?url=file%3A%2F%2F%2Fetc%2Fpasswd"); p.Kind != page.KindError {
+		t.Errorf("a link to a file opened: %+v", p)
+	}
+}

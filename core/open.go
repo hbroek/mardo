@@ -1,6 +1,12 @@
 package core
 
-import "path/filepath"
+import (
+	"net/url"
+	"path/filepath"
+	"strings"
+
+	"mardo/internal/openlink"
+)
 
 // Files the system asked the app to open (a double click in the file manager, an argument on the
 // command line) wait here until the page takes them: it may not be up yet when the request comes.
@@ -22,9 +28,20 @@ func (a *Core) TakeOpenRequests() []string {
 	return out
 }
 
-// OpenablePath says whether a command-line argument names a document the app can open, and where it is
-// (workDir is where the other instance was started, for relative names).
+// OpenablePath says whether a command-line argument names something the app can open, and what it is: a document
+// (workDir is where the other instance was started, for relative names), a web address a mardo: link names, or a
+// file:// address a file manager passes.
 func OpenablePath(workDir, arg string) (string, bool) {
+	if address, ok := OpenLink(arg); ok {
+		return address, true
+	}
+	if rest, ok := strings.CutPrefix(arg, "file://"); ok {
+		u, err := url.Parse("file://" + rest)
+		if err != nil || (u.Host != "" && u.Host != "localhost") {
+			return "", false
+		}
+		arg = u.Path
+	}
 	switch filepath.Ext(arg) {
 	case ".md", ".markdown", ".mdown", ".txt":
 	default:
@@ -35,3 +52,7 @@ func OpenablePath(workDir, arg string) (string, bool) {
 	}
 	return arg, true
 }
+
+// OpenLink reads a link that asks Mardo to open a page: mardo://open?url=https%3A%2F%2Fexample.com%2Fa.md (see package
+// openlink). It says whether arg is one, and the address it names.
+func OpenLink(arg string) (string, bool) { return openlink.Parse(arg) }

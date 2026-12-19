@@ -41,7 +41,14 @@ func main() {
 			DisableWebViewDrop: true,
 		},
 		// Without Mac options Wails leaves the green zoom button disabled.
-		Mac: &mac.Options{OnFileOpen: func(path string) { core.QueueOpen(app.Core, path) }}, // Finder's Open With, and a double click
+		Mac: &mac.Options{
+			OnFileOpen: func(path string) { core.QueueOpen(app.Core, path) }, // Finder's Open With, and a double click
+			OnUrlOpen: func(link string) { // a mardo://open?url=… link
+				if address, ok := core.OpenLink(link); ok {
+					core.QueueOpen(app.Core, address)
+				}
+			},
+		},
 		Linux: &linux.Options{
 			Icon:        icon,
 			ProgramName: "mardo", // what the desktop matches the window to its launcher and icon by

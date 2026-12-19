@@ -337,3 +337,18 @@ func TestHeadingAddresses(t *testing.T) {
 		t.Errorf("a link's address got into a heading's: %s", h)
 	}
 }
+
+func TestALinkThatOpensAPageInMardoIsKept(t *testing.T) {
+	src := "[a](mardo://open?url=https%3A%2F%2Fexample.com%2Fa.md) [b](mardo://open?url=file%3A%2F%2F%2Fetc%2Fpasswd) [c](mardo://other) ![d](mardo://open?url=https%3A%2F%2Fexample.com%2Fp.png)\n"
+	out, _, err := Markdown([]byte(src), mustURL("https://example.com/"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := string(out)
+	if !strings.Contains(h, `href="mardo://open?url=https%3A%2F%2Fexample.com%2Fa.md"`) {
+		t.Errorf("a link that opens a page was dropped: %s", h)
+	}
+	if strings.Contains(h, "etc") || strings.Contains(h, "mardo://other") {
+		t.Errorf("a link that is not for a page was kept: %s", h)
+	}
+}

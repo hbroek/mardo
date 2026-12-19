@@ -61,6 +61,15 @@ func New(dir string, secrets Secrets, host Host) *Engine {
 	return e
 }
 
+// Open asks the page to open a link the system handed the app (mardo://open?url=…). It says whether it was one.
+func (e *Engine) Open(link string) bool {
+	address, ok := core.OpenLink(link)
+	if ok {
+		core.QueueOpen(e.core, address)
+	}
+	return ok
+}
+
 // Call runs one method of the core. args is a JSON list ("[]" or "" for none). The answer is
 // {"ok": <result>} or {"error": "<message>"}; a method with no result answers {"ok": null}.
 func (e *Engine) Call(method, argsJSON string) string {

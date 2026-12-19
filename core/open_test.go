@@ -2,6 +2,7 @@ package core
 
 import (
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -28,5 +29,46 @@ func TestOpenablePath(t *testing.T) {
 	}
 	if p, _ := OpenablePath("/w", "n.md"); p != filepath.Join("/w", "n.md") { // with backslashes on Windows
 		t.Errorf("relative = %q", p)
+	}
+}
+
+func TestOpenLink(t *testing.T) {
+	for arg, want := range map[string]string{
+		"mardo://open?url=https%3A%2F%2Fexample.com%2Fa.md":       "https://example.com/a.md",
+		"mardo://open/?url=https%3A%2F%2Fexample.com%2Fa%3Fx%3D1": "https://example.com/a?x=1",
+		"MARDO://Open?url=http%3A%2F%2Flocalhost%3A8080%2F":       "http://localhost:8080/",
+		"mardo:open?url=https%3A%2F%2Fexample.com%2F":             "https://example.com/",
+		"mardo:///open?url=https%3A%2F%2Fexample.com%2F":          "https://example.com/",
+		// not a page to show
+		"mardo://open?url=file%3A%2F%2F%2Fetc%2Fpasswd":      "",
+		"mardo://open?url=javascript%3Aalert(1)":             "",
+		"mardo://open?url=mardo%3A%2F%2Fapp%2Findex.html":    "",
+		"mardo://open?url=%2Fnotes.md":                       "",
+		"mardo://open?url=https%3A%2F%2F":                    "",
+		"mardo://open":                                       "",
+		"mardo://delete?url=https%3A%2F%2Fexample.com%2F":    "",
+		"mardo://open/more?url=https%3A%2F%2Fexample.com%2F": "",
+		"https://example.com/":                               "",
+		"notes.md":                                           "",
+	} {
+		got, ok := OpenLink(arg)
+		if got != want || ok != (want != "") {
+			t.Errorf("OpenLink(%q) = %q, %v; want %q", arg, got, ok, want)
+		}
+	}
+	if _, ok := OpenLink("mardo://open?url=https%3A%2F%2Fexample.com%2F" + strings.Repeat("a", 9000)); ok {
+		t.Error("a very long link was accepted")
+	}
+}
+
+func TestOpenablePathTakesLinksAndFileAddresses(t *testing.T) {
+	if p, ok := OpenablePath("/w", "mardo://open?url=https%3A%2F%2Fexample.com%2Fa.md"); !ok || p != "https://example.com/a.md" {
+		t.Errorf("link = %q, %v", p, ok)
+	}
+	if p, ok := OpenablePath("/w", "file:///Users/me/My%20Notes/a.md"); !ok || p != "/Users/me/My Notes/a.md" {
+		t.Errorf("file address = %q, %v", p, ok)
+	}
+	if _, ok := OpenablePath("/w", "file://otherhost/a.md"); ok {
+		t.Error("a file on another host was accepted")
 	}
 }

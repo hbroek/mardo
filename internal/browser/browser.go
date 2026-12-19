@@ -16,6 +16,7 @@ import (
 	"mardo/internal/fetch"
 	"mardo/internal/history"
 	"mardo/internal/nav"
+	"mardo/internal/openlink"
 	"mardo/internal/page"
 	"mardo/internal/render"
 )
@@ -210,6 +211,7 @@ func (b *Browser) record(p page.Page) page.Page {
 
 // Navigate loads rawURL and makes it the current entry.
 func (b *Browser) Navigate(ctx context.Context, tabID int, rawURL string) page.Page {
+	rawURL = openlink.Resolve(rawURL) // a mardo://open?url=… link is the address it names
 	t := b.tab(tabID)
 	t.mu.Lock()
 	defer t.mu.Unlock()
@@ -231,6 +233,7 @@ func (b *Browser) Navigate(ctx context.Context, tabID int, rawURL string) page.P
 // (HTML) is not shown here: the answer is KindExternal, for the reader's default browser, and the tab and its
 // history stay as they are. Anything else loads as usual.
 func (b *Browser) Follow(ctx context.Context, tabID int, rawURL string) page.Page {
+	rawURL = openlink.Resolve(rawURL)
 	if !b.Bonbon() {
 		return b.Navigate(ctx, tabID, rawURL)
 	}
@@ -411,6 +414,7 @@ func (b *Browser) MarkdownVersions() bool { return !b.noVariants.Load() }
 
 // NavigateAsIs loads rawURL without looking for a .md version, so a page that has one can still be seen as it is.
 func (b *Browser) NavigateAsIs(ctx context.Context, tabID int, rawURL string) page.Page {
+	rawURL = openlink.Resolve(rawURL)
 	t := b.tab(tabID)
 	t.mu.Lock()
 	defer t.mu.Unlock()

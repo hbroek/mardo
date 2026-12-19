@@ -8,10 +8,13 @@
   "frontend:dev:serverUrl": "auto",
   "info": {
     "productName": "Mardo",
-    "productVersion": "0.21.2",
+    "productVersion": "0.22.0",
     "fileAssociations": [
       {"ext": "md", "name": "Markdown document", "description": "Markdown document", "iconName": "iconfile", "role": "Editor"},
       {"ext": "markdown", "name": "Markdown document", "description": "Markdown document", "iconName": "iconfile", "role": "Editor"}
+    ],
+    "protocols": [
+      {"scheme": "mardo", "description": "Open a page in Mardo", "role": "Viewer"}
     ]
   },
   "author": {

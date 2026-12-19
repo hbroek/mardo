@@ -106,6 +106,20 @@ class MainActivity : AppCompatActivity() {
             }
         })
         web.loadUrl("$origin/index.html")
+        openLink(intent)
+    }
+
+    /** The app is already open and a mardo://open?url=… link comes (launchMode singleTop). */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        openLink(intent)
+    }
+
+    /** A link that asks for a page to be opened: the core queues it until the page takes it. */
+    private fun openLink(intent: Intent?) {
+        val link = intent?.takeIf { it.action == Intent.ACTION_VIEW }?.dataString ?: return
+        calls.execute { engine.open(link) }
     }
 
     private fun finished(uri: Uri?) {

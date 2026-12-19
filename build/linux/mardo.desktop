@@ -2,9 +2,9 @@
 Type=Application
 Name=Mardo
 Comment=A browser for pages served as markdown
-Exec=mardo %f
+Exec=mardo %U
 Icon=mardo
 Terminal=false
 Categories=Network;WebBrowser;
-MimeType=text/markdown;text/x-markdown;
+MimeType=text/markdown;text/x-markdown;x-scheme-handler/mardo;
 StartupWMClass=mardo
