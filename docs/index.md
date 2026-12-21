@@ -40,6 +40,7 @@ Plain text pages load fast, read well and are easy to keep, copy and hand to an 
 - **Find and replace.** Cmd/Ctrl+F finds in the page with a count and arrows, in rendered pages, the source and while you edit. Replace one or all, each a single undo.
 - **A right-click menu.** On a link: open in a tab, as the web page or in your browser, download the file, bookmark or copy it. On text: copy as a quote, explain, simplify, translate, search or share. On an image: save or copy it.
 - **Links to a passage.** Copy a link that highlights the text you selected. Open one in Mardo and the passage is found and scrolled into view.
+- **Links that open Mardo.** A `mardo://open?url=…` link opens a page in the app, on macOS, Windows, Linux, iPhone, iPad and Android. [Try it: open this site's markdown in Mardo](open.html?url=https%3A%2F%2Fmardo.henryvandenbroek.com%2Findex.md). [How to write one](open.md).
 - **A network console.** See every request with its status, headers, timing and size. Cookie and token values stay hidden.
 
 ## How a page gets here
