@@ -15,7 +15,7 @@
 <body>
 <div class="tabbar"><div id="tabs" role="tablist" aria-label="Tabs"><button id="tab-new" type="button" title="New tab (Ctrl/Cmd+T)" aria-label="New tab">+</button></div></div>
 <header class="toolbar">
-    <button id="bookmarks-toggle" title="Show bookmarks (Ctrl/Cmd+B)" aria-pressed="false"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 4.5v15" stroke="currentColor" stroke-width="2"/></svg></button>
+    <button id="bookmarks-toggle" title="Show navigator (Ctrl/Cmd+B)" aria-pressed="false"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 4.5v15" stroke="currentColor" stroke-width="2"/></svg></button>
     <button id="back" title="Back (Alt+Left)" aria-label="Back" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
     <button id="forward" title="Forward (Alt+Right)" aria-label="Forward" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
     <button id="bookmark-add" title="Add bookmark (Ctrl/Cmd+D)" aria-haspopup="dialog" disabled><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 3.5h12v17l-6-4.2-6 4.2z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
@@ -41,10 +41,10 @@
 <div id="sendbar" class="sendbar" role="toolbar" aria-label="Send to" hidden></div>
 <div id="markbar" class="markbar" role="toolbar" aria-label="Bookmarks" hidden></div>
 <div class="workspace">
-    <aside id="bookmarks-panel" aria-label="Bookmarks" hidden>
+    <aside id="bookmarks-panel" aria-label="Navigator" hidden>
         <div class="panel-head">
-            <strong id="panel-title">Bookmarks</strong>
-            <div class="seg" id="panel-modes" role="tablist" aria-label="Show" hidden>
+            <strong id="panel-title">Navigator</strong>
+            <div class="seg" id="panel-modes" role="tablist" aria-label="Navigator views" hidden>
                 <button type="button" id="mode-bookmarks" role="tab" aria-selected="true" title="Bookmarks">Bookmarks</button>
                 <button type="button" id="mode-files" role="tab" aria-selected="false" title="Markdown and text files in your home folder">Files</button>
                 <button type="button" id="mode-site" role="tab" aria-selected="false" title="The list of links this site offers" hidden>Site</button>
@@ -56,7 +56,7 @@
             <button type="button" id="site-folder-new" class="site-only" title="New folder: opens its address, where a page can be added" aria-label="New folder in the site's list"><svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18z"/><path d="M12 10.5v6M9 13.5h6"/></svg></button>
             <button type="button" id="storage-open" class="bm-only" title="Where bookmarks are stored" aria-haspopup="dialog" aria-label="Where bookmarks are stored"><svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3h4l.6 2.4 1.7.7 2.1-1.3 2.8 2.8-1.3 2.1.7 1.7 2.4.6v4l-2.4.6-.7 1.7 1.3 2.1-2.8 2.8-2.1-1.3-1.7.7L14 21h-4l-.6-2.4-1.7-.7-2.1 1.3-2.8-2.8 1.3-2.1-.7-1.7L2.6 14v-4l2.4-.6.7-1.7-1.3-2.1 2.8-2.8 2.1 1.3 1.7-.7z"/><circle cx="12" cy="12" r="3"/></svg></button>
             <button type="button" id="folder-new" class="bm-only" title="New folder" aria-label="New folder"><svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18z"/><path d="M12 10.5v6M9 13.5h6"/></svg></button>
-            <button type="button" id="bookmarks-close" title="Hide bookmarks (Ctrl/Cmd+B)">&times;</button>
+            <button type="button" id="bookmarks-close" title="Hide navigator (Ctrl/Cmd+B)">&times;</button>
         </div>
         <div id="bookmarks-tree" role="tree" aria-label="Bookmarks"></div>
         <div id="navigator-tree" role="tree" aria-label="Links this site offers" hidden></div>

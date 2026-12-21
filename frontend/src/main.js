@@ -1368,7 +1368,7 @@ const menuActions = {
     'clear-history': menuItems.clearHistory,
     print: () => (isMac ? PrintNative() : window.print()),
 };
-// Select All depends on where you are: a field selects its text, the bookmarks panel its
+// Select All depends on where you are: a field selects its text, the Navigator its
 // folders and bookmarks, the chat its whole conversation, otherwise the page.
 let lastPane = null;
 document.addEventListener('pointerdown', (e) => { lastPane = e.target.closest('#bookmarks-panel, #ask-panel, #content'); }, true);

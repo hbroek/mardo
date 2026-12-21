@@ -33,7 +33,7 @@ export function welcome() {
         ['Ctrl/Cmd + R', 'Reload'],
         ['Alt + ← / →', 'Back / forward (Cmd + [ / ] on a Mac)'],
         ['Ctrl/Cmd + U', 'Toggle markdown source'],
-        ['Ctrl/Cmd + B / D', 'Bookmarks panel / bookmark this page'],
+        ['Ctrl/Cmd + B / D', 'Navigator panel / bookmark this page'],
         ['Ctrl/Cmd + Shift + A', 'Interact with this page: ask, or describe a change'],
         ['Ctrl/Cmd + Shift + C', 'Copy the page\'s markdown (Copy All)'],
         ['Ctrl/Cmd + J', 'Show / hide the network console'],

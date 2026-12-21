@@ -33,7 +33,7 @@ Want a server of your own for markdown? [mardo-r2](https://github.com/hbroek/mar
 - **Save page** (☰ menu, Cmd/Ctrl+S) writes a markdown page as it is, a feed as a document of its entries, and any other page as its title, address and links. The **Copy markdown** button at a page's top right (Cmd/Ctrl+Shift+C) puts the markdown on the clipboard.
 - Tabs, each with its own back/forward history; open tabs are restored on the next start (only the selected one is loaded right away). Cmd/Ctrl+click or middle-click a link to open it in a background tab; click a bookmark with Cmd/Ctrl, or right-click it, to open it in a new tab.
 - **Find and replace.** Cmd/Ctrl+F (Edit menu) finds in the page, the source and the editor, with a count and arrows; Option+Cmd+F or Ctrl+H adds Replace and Replace All while editing.
-- **Files panel** (desktop). The side panel switches between Bookmarks and Files, which lists the folders and the `.md`, `.markdown` and `.txt` files of your home folder; folders load when opened and a click opens the file in the page (Cmd/Ctrl+click for a new tab). Right-click a folder to **Pin as Root** (kept across runs; × unpins), **Rename…**, add a **New Folder…** or **New File…** in it, or **Delete…** it when it is empty; a file can be opened in a new tab, renamed or deleted; F2 renames. Everything stays inside the home folder, nothing is overwritten, and a delete asks first and cannot be undone.
+- **Navigator panel.** The side panel (Cmd/Ctrl+B) is the Navigator, with views for Bookmarks, Files (desktop), Site (when the site offers a list) and Contents (the headings of the page, when it has any; a click scrolls to one). Files lists the folders and the `.md`, `.markdown` and `.txt` files of your home folder; folders load when opened and a click opens the file in the page (Cmd/Ctrl+click for a new tab). Right-click a folder to **Pin as Root** (kept across runs; × unpins), **Rename…**, add a **New Folder…** or **New File…** in it, or **Delete…** it when it is empty; a file can be opened in a new tab, renamed or deleted; F2 renames. Everything stays inside the home folder, nothing is overwritten, and a delete asks first and cannot be undone.
 - **Visual editor.** The **Visual** button in the edit bar shows the page the way it reads and keeps it editable, over the same markdown text (the hidden text box is still the one store, so saving, find and replace and undo work as before). Marks (`**`, `#`, link addresses) hide away from the cursor line and show on it. A formatting bar shows what the cursor is in (bold, italic, link, heading level, list, quote) and has buttons for them, plus **Image** (see *Adding pictures* below) and **Table** (a small wizard). Pictures and tables are drawn where they are; `{{page.title}}` and other front matter macros show their values. **Raw** goes back to the text box; the choice is remembered. The cheatsheet and the preview are for Raw.
 - **Adding pictures.** While editing, the **Image** button offers **Choose a file…** or **Link to an address**; pasting an image from the clipboard or dropping an image file on the window adds it too. On a page on your computer the picture is copied into the page's folder; on a page on a server it is sent to the address the page names for pictures. Either way the link `![name](picture.png)` is written at the cursor. PNG, JPEG, GIF and WebP, up to 15 MB: see **Adding pictures to a page** below.
 - **Writing aids.** A word count with an optional daily goal (click it), growing and shrinking the selection by word, sentence and paragraph (Cmd+Option+↑/↓, Ctrl+Alt+↑/↓ elsewhere), a **Focus** mode that dims all but the paragraph or sentence you are in (tables too), and **Typewriter** scrolling that holds the line you type on at the top, middle or bottom.
@@ -62,7 +62,7 @@ Want a server of your own for markdown? [mardo-r2](https://github.com/hbroek/mar
 | Cmd/Ctrl+S | Save the page as a markdown file, or save your edit while editing (also in the ☰ menu) |
 | Cmd/Ctrl+Shift+C | Copy the page's markdown to the clipboard (Edit > Copy All; the button at the page's top right does the same) |
 | Cmd/Ctrl+D | Add or edit the bookmark for this page |
-| Cmd/Ctrl+B | Open the bookmarks panel and move into it (again to close it) |
+| Cmd/Ctrl+B | Open the Navigator panel and move into it (again to close it) |
 | Cmd/Ctrl+J | Show / hide the network console |
 | Cmd/Ctrl+Shift+A | Show / hide the Interact with this page panel |
 | Cmd/Ctrl+T, Cmd/Ctrl+W | New tab, close tab |
@@ -71,16 +71,16 @@ Want a server of your own for markdown? [mardo-r2](https://github.com/hbroek/mar
 ## Bookmarks
 
 - The ribbon next to the address bar saves the current page (filled when it is already saved). The dialog takes a
-  title, address, description, keywords and a folder. The panel button at the far left (Cmd/Ctrl+B) shows folders
+  title, address, description, keywords and a folder. The Navigator button at the far left (Cmd/Ctrl+B) shows, in its Bookmarks view, folders
   and bookmarks as a tree; the pencil on a row edits or deletes it, and Bookmarks > New Folder… adds folders. Drag a bookmark or folder onto a folder to move it, or onto empty space for the top level (Esc cancels).
-  In the panel, use ↑/↓ to move, → / ← to open and close folders, Enter to open a bookmark, **e** to edit and
+  In the Navigator, use ↑/↓ to move, → / ← to open and close folders, Enter to open a bookmark, **e** to edit and
   Esc to go back to the address bar.
 - **Search** by typing in the address bar: several words (`rust async`), a single bare word (`rust`), or anything
   starting with `?` (`?go.dev`; a bare `?` lists everything). Every word must match the title, address,
   description or a keyword. Pages from your browsing history that match (title or address) are merged in
   after the bookmarks, without repeating a bookmarked page. Anything with a dot, colon or slash, like `example.com`, is an address instead.
 - **Search by meaning** starts with `@` (`@that article about async rust I read last month`) and needs the AI assistant (see below).
-- **Import / Export** (bottom of the panel) read and write browser-compatible HTML bookmark files (Chrome, Firefox,
+- **Import / Export** (bottom of the Navigator) read and write browser-compatible HTML bookmark files (Chrome, Firefox,
   Safari and others) and markdown lists. Importing merges folders by name and skips a page that is already in the same folder (the same page in another folder is imported).
   Markdown exports look like this, and hand-written files in the same shape import too (headings also work as
   folders):
@@ -90,7 +90,7 @@ Want a server of your own for markdown? [mardo-r2](https://github.com/hbroek/mar
     - [Go](<https://go.dev/>) — The Go site
       Keywords: lang, go
   ```
-- **Where bookmarks are kept** (the ⚙ in the panel header): by default a local SQLite file, `bookmarks.db` in the
+- **Where bookmarks are kept** (the ⚙ in the Navigator header): by default a local SQLite file, `bookmarks.db` in the
   app's config folder, or a folder of your [LinkaGoGo](https://www.linkagogo.com) account. For LinkaGoGo, create
   an API key under Account Settings → API Keys, paste it in the dialog, load your folders and
   pick the one to use as this app's top level, or let it create one. If you already signed in to www.linkagogo.com from Site credentials (the key button), that sign-in is used and no key needs pasting. Only that folder and what is inside it is ever
@@ -118,7 +118,7 @@ changes to make. The AI writes the whole revised document, which opens as an uns
 nothing is saved until you press Save, and Cancel discards it. Each instruction builds on the current draft. Documents over 60,000 characters are too long for this.
 Enter sends and Shift+Enter starts a new line. While a model is working, the **Cancel** button (or Esc) stops it, and so do the Cancel buttons on the summary card and the bookmark suggestion; the question goes back into the box.
 
-**Tag with AI** (a button in the bookmarks panel footer, or right-click a folder to start with just that folder) asks the AI for a short
+**Tag with AI** (a button in the Navigator footer, in the Bookmarks view, or right-click a folder to start with just that folder) asks the AI for a short
 title, a description and keywords for many bookmarks at once. You choose the folder and whether to cover only bookmarks that are
 missing a title, description or keywords, or every bookmark (new descriptions and keywords replace the old ones). Existing titles are
 kept unless you tick *Replace existing titles with short AI titles*. The dialog first says how many pages will be read and the most text that could be
@@ -139,7 +139,7 @@ on a feed, **Digest** groups the entries by topic with links. They appear in the
 some text first and **Explain the selection** or **Simplify the selection** asks the Interact panel about that passage, so you can follow up and the
 conversation is saved with the page. The page text goes to your AI provider, as for the summary.
 
-**Sort unfiled** (a button in the bookmarks panel footer) asks the AI where the bookmarks that sit in no folder belong. It prefers your
+**Sort unfiled** (a button in the Navigator footer, in the Bookmarks view) asks the AI where the bookmarks that sit in no folder belong. It prefers your
 existing folders and proposes a new one only when nothing fits. It sends the title, address, keywords and description of each unfiled
 bookmark and the names of your folders (50 bookmarks per request), not the pages. You review a table, change any folder (typing a new
 path creates it), untick what you do not want, and only then are bookmarks moved.

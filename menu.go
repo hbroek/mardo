@@ -113,7 +113,7 @@ func (a *App) appMenu() *menu.Menu {
 			a.viewItems[id] = view.AddText(label("Show "+name, accel), nil, send(id))
 		}
 	}
-	toggle("bookmarks", "Bookmarks", cmd("b"))
+	toggle("bookmarks", "Navigator", cmd("b"))
 	toggle("console", "Console", cmd("j"))
 	toggle("source", "Source", cmd("u"))
 	toggle("ask", "Interact Panel", cmdShift("a"))
@@ -197,7 +197,7 @@ func (a *App) checkMenu(item *menu.MenuItem, on bool) {
 }
 
 // viewNames is what each View menu toggle is called after "Show " / "Hide ".
-var viewNames = map[string]string{"bookmarks": "Bookmarks", "console": "Console", "source": "Source", "ask": "Interact Panel", "sendbar": "Send to Toolbar", "markbar": "Bookmarks Toolbar"}
+var viewNames = map[string]string{"bookmarks": "Navigator", "console": "Console", "source": "Source", "ask": "Interact Panel", "sendbar": "Send to Toolbar", "markbar": "Bookmarks Toolbar"}
 
 // SetViewShown keeps a View menu item saying what it will do: Show or Hide.
 func (a *App) SetViewShown(id string, shown bool) {

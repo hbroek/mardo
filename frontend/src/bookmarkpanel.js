@@ -1,4 +1,4 @@
-// The bookmarks side panel: folders with their bookmarks, a pencil on each
+// The Navigator side panel (Bookmarks, Files, Site and Contents views). Its Bookmarks view: folders with their bookmarks, a pencil on each
 // row to edit it. Folder contents are fetched only while a folder is open.
 // The tree is keyboard driven (arrows, Enter, "e" to edit); see onTreeKey.
 import {svgIcon} from './icons.js';
@@ -330,7 +330,7 @@ export function togglePanel(show = !visible) {
     visible = show;
     panel.hidden = !visible;
     toggle.setAttribute('aria-pressed', String(visible));
-    toggle.title = visible ? 'Hide bookmarks (Ctrl/Cmd+B)' : 'Show bookmarks (Ctrl/Cmd+B)';
+    toggle.title = visible ? 'Hide navigator (Ctrl/Cmd+B)' : 'Show navigator (Ctrl/Cmd+B)';
     stored('bookmarks.visible', visible ? '1' : '0');
     return refreshPanel();
 }

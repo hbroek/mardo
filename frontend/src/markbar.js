@@ -70,7 +70,7 @@ async function pickFolder(anchor) {
         }
     };
     walk('', 1, new Set());
-    showPopup(anchor, rows, 'No folders yet. Make one in the bookmarks panel.');
+    showPopup(anchor, rows, 'No folders yet. Make one in the Navigator.');
 }
 
 function choose(id) {
