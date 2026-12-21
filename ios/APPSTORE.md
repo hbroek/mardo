@@ -56,7 +56,18 @@ WRITE
 PRIVATE
 - No account, no ads, no tracking. Your bookmarks and settings stay on your device. Mardo is free and open source.
 
-**What's new (0.22.0)** (4000 max):
+**What's new (0.23.0)** (4000 max):
+```
+- The side panel is now the Navigator, with views for Bookmarks, Files, Site and Contents. Contents lists the headings of the page you are reading; tap one to jump to it.
+- A warning when a page is longer than the AI model is sent: choose to raise the limit, use the start of the page, or cancel.
+- Links open pages in Mardo: mardo://open?url=… opens the page at that address, and the page mardo.henryvandenbroek.com/open.html does the same where a mardo: link is not allowed.
+- Add a picture to a page, from a file, paste or drop, on your device or on a server that takes pictures.
+- Fixes and polish.
+```
+
+Previous (0.22.0): links that open pages in Mardo, and icons for pages and pictures in the Site and Files lists.
+
+**What was new in 0.22.0** (4000 max):
 ```
 - Add a picture to a page: the Image button in the editor chooses a file, and you can paste or drop a picture too. On a page on your device it is copied next to the page. On a page on a server that says where pictures go with a Link header (Markdown Cloud does), it is sent there with a POST, and the page links to it. A refusal, such as a plan's size limit, is shown as the server worded it.
 - A picture address, or a picture file, opens as a page showing the picture. A private picture on a site you are signed in to shows too.
