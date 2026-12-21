@@ -857,3 +857,41 @@ func TestAboutShowsTheVersionAndLinksToTheLicenses(t *testing.T) {
 		t.Errorf("the licenses link opens kind %v, error %q", l.Kind, l.Error)
 	}
 }
+
+func TestAIFitWarnsOfAPageLongerThanTheLimitAndTheLimitCanBeRaised(t *testing.T) {
+	a := testApp(t, &miniLinkaGoGo{})
+	a.fetcher = fetch.NewFetcher(a.auth, nil)
+	t.Cleanup(func() { ai.SetPageLimit(0) })
+	var sent string
+	llm := aiServer(t, "ok", &sent, nil)
+	pages := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/markdown")
+		io.WriteString(w, strings.Repeat("word ", 8000)) // 40000 characters, more than the default 30000
+	}))
+	defer pages.Close()
+	if err := a.SaveAI(AIInput{Preset: "custom", BaseURL: llm.URL + "/v1", Model: "m"}, ""); err != nil {
+		t.Fatal(err)
+	}
+	fit, err := a.AIFit(pages.URL)
+	if err != nil || fit.Runes != 40000 || fit.Limit != ai.MaxPageRunes || fit.Fixed {
+		t.Fatalf("AIFit = %+v, %v", fit, err)
+	}
+	if err := a.SetAIContext(10); err == nil {
+		t.Error("a limit of 10 characters was accepted")
+	}
+	if err := a.SetAIContext(50000); err != nil {
+		t.Fatal(err)
+	}
+	if fit, _ := a.AIFit(pages.URL); fit.Limit != 50000 || fit.Runes > fit.Limit {
+		t.Errorf("after raising: %+v", fit)
+	}
+	if err := a.SaveAI(AIInput{Preset: "custom", BaseURL: llm.URL + "/v1", Model: "other"}, ""); err != nil { // a new provider keeps the limit
+		t.Fatal(err)
+	}
+	if got := a.AISettings().ContextRunes; got != 50000 {
+		t.Errorf("limit after saving the provider = %d", got)
+	}
+	if _, err := a.SummarizePage("", pages.URL); err != nil || strings.Contains(sent, "left out") {
+		t.Errorf("the whole page should be sent: %v, cut=%v", err, strings.Contains(sent, "left out"))
+	}
+}

@@ -34,6 +34,8 @@ type AI struct {
 	// Consent is the origin the user agreed to send page text to. Servers on
 	// this computer need no consent.
 	Consent string `json:"consent"`
+	// ContextRunes is how much page text is sent to the model, in characters; 0 is the default (ai.MaxPageRunes).
+	ContextRunes int `json:"contextRunes,omitempty"`
 }
 
 // Backend names a bookmark backend and its settings, e.g.

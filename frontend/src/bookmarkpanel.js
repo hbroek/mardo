@@ -12,6 +12,7 @@ import {popupMenu} from './contextmenu.js';
 import {confirmAction} from './askname.js';
 import {initFiles, refreshFiles, focusFiles} from './filepanel.js';
 import {initNavigator, showNavigator} from './navigator.js';
+import {setHeadings, headingCount} from './toc.js';
 
 const $ = (id) => document.getElementById(id);
 const panel = $('bookmarks-panel');
@@ -24,6 +25,8 @@ let mode = 'bookmarks'; // what the panel shows: 'bookmarks', 'files' (only on a
 let navUrl = '';         // the list the page in front offers, or ''
 let wantSite = false;    // the panel was left on the site's list: it comes back when a site offers one
 const navTree = $('navigator-tree');
+const tocTree = $('toc-tree');
+let wantToc = false;     // the panel was left on the contents: it comes back when a page has headings
 
 let visible = false;
 let open = new Set();     // ids of expanded folders
@@ -222,6 +225,7 @@ export async function refreshPanel() {
     if (!visible) return;
     if (mode === 'files') return refreshFiles();
     if (mode === 'site') return showNavigator(navUrl);
+    if (mode === 'toc') return; // drawn by setHeadings as the page changes
     try {
         const folders = (await BookmarkFolders()) ?? [];
         const children = new Map();
@@ -277,12 +281,13 @@ export async function refreshPanel() {
 /** Switches the panel between the bookmarks and the files of the home folder. */
 function setMode(next, remember = true) {
     mode = next;
-    if (remember) wantSite = next === 'site';
+    if (remember) { wantSite = next === 'site'; wantToc = next === 'toc'; }
     panel.dataset.mode = mode;
     tree.hidden = mode !== 'bookmarks';
     filesTree.hidden = mode !== 'files';
     navTree.hidden = mode !== 'site';
-    for (const id of ['bookmarks', 'files', 'site']) {
+    tocTree.hidden = mode !== 'toc';
+    for (const id of ['bookmarks', 'files', 'site', 'toc']) {
         const tab = $(`mode-${id}`);
         tab.setAttribute('aria-selected', String(id === mode));
         tab.classList.toggle('on', id === mode);
@@ -296,7 +301,8 @@ function syncTabs() {
     const files = !hasDocuments();
     $('mode-files').hidden = !files;
     $('mode-site').hidden = !navUrl;
-    $('panel-modes').hidden = !(files || navUrl);
+    $('mode-toc').hidden = !headingCount();
+    $('panel-modes').hidden = !(files || navUrl || headingCount());
     $('panel-title').hidden = !$('panel-modes').hidden;
 }
 
@@ -309,6 +315,15 @@ export function offerNavigator(url) {
     if (!navUrl && mode === 'site') { setMode('bookmarks', false); return; } // this page has none: the choice is kept for the next that does
     if (navUrl && mode === 'site') showNavigator(navUrl);
     else if (navUrl && wantSite) setMode('site', false);
+}
+
+/** The page in front has these headings (from headingsIn), or none. The Contents tab shows when there is at least one. */
+export function offerHeadings(list) {
+    const had = headingCount();
+    setHeadings(list);
+    if (!!had !== !!list.length) syncTabs();
+    if (!list.length && mode === 'toc') setMode('bookmarks', false); // the choice is kept for the next page that has headings
+    else if (list.length && wantToc && mode !== 'toc') setMode('toc', false);
 }
 
 export function togglePanel(show = !visible) {
@@ -508,6 +523,8 @@ export function initPanel(openUrl, changed = () => {}, pageHost = null) {
     }
     initNavigator(openUrl, pageHost);
     wantSite = stored('panel.mode') === 'site';
+    wantToc = stored('panel.mode') === 'toc';
+    $('mode-toc').addEventListener('click', () => setMode('toc'));
     $('mode-bookmarks').addEventListener('click', () => setMode('bookmarks'));
     $('mode-site').addEventListener('click', () => setMode('site'));
     syncTabs();

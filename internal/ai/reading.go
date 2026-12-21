@@ -63,10 +63,9 @@ type Doc struct {
 
 const (
 	// MaxCompareDocs is how many pages are compared at once.
-	MaxCompareDocs   = 6
-	maxCompareFocus  = 500
-	minCompareRunes  = 2000
-	compareBudgetAll = MaxPageRunes
+	MaxCompareDocs  = 6
+	maxCompareFocus = 500
+	minCompareRunes = 2000
 )
 
 // Compare answers what several pages have in common and where they differ. The
@@ -83,7 +82,7 @@ func Compare(ctx context.Context, c Chatter, docs []Doc, focus string) (string, 
 	if len([]rune(focus)) > maxCompareFocus {
 		return "", errors.New("the question is too long")
 	}
-	each := compareBudgetAll / len(docs)
+	each := PageLimit() / len(docs)
 	if each < minCompareRunes {
 		each = minCompareRunes
 	}

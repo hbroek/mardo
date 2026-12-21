@@ -1,6 +1,7 @@
 package core
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -30,6 +31,8 @@ type AIInfo struct {
 	Consented  bool        `json:"consented"`
 	// DeviceNote says why the device's own model cannot be used, on a device that has one to offer; empty otherwise.
 	DeviceNote string `json:"deviceNote"`
+	// ContextRunes is how much page text is sent to the model, in characters.
+	ContextRunes int `json:"contextRunes"`
 }
 
 // AIInput is a provider choice from the settings dialog.
@@ -103,7 +106,7 @@ func (a *Core) AISettings() AIInfo {
 	a.bmMu.RLock()
 	cfg := a.settings.AI
 	a.bmMu.RUnlock()
-	info := AIInfo{Presets: ai.Presets, Preset: cfg.Preset, BaseURL: cfg.BaseURL, Model: cfg.Model, Configured: cfg.BaseURL != ""}
+	info := AIInfo{Presets: ai.Presets, Preset: cfg.Preset, BaseURL: cfg.BaseURL, Model: cfg.Model, Configured: cfg.BaseURL != "", ContextRunes: cmp.Or(cfg.ContextRunes, ai.MaxPageRunes)}
 	if _, why, ok := a.deviceAI(); ok && why != "" {
 		info.DeviceNote = why
 	}
@@ -164,6 +167,7 @@ func (a *Core) SaveAI(in AIInput, apiKey string) error {
 // storeAI keeps the provider in the settings.
 func (a *Core) storeAI(cfg settings.AI) error {
 	a.bmMu.Lock()
+	cfg.ContextRunes = a.settings.AI.ContextRunes // a new provider keeps the reader's limit
 	a.settings.AI = cfg
 	a.bmMu.Unlock()
 	if a.settingsPath == "" {
@@ -172,6 +176,54 @@ func (a *Core) storeAI(cfg settings.AI) error {
 	raw := settings.LoadRaw(a.settingsPath) // not the resolved copy, which would pin defaults
 	raw.AI = cfg
 	return settings.Save(a.settingsPath, raw)
+}
+
+// The limits of the setting: a few pages of text up to a very long book.
+const (
+	minContextRunes = 2000
+	maxContextRunes = 2000000
+)
+
+// SetAIContext sets how much page text is sent to the model, in characters.
+func (a *Core) SetAIContext(runes int) error {
+	if runes < minContextRunes || runes > maxContextRunes {
+		return fmt.Errorf("the limit must be between %d and %d characters", minContextRunes, maxContextRunes)
+	}
+	a.bmMu.Lock()
+	a.settings.AI.ContextRunes = runes
+	a.bmMu.Unlock()
+	ai.SetPageLimit(runes)
+	if a.settingsPath == "" {
+		return nil
+	}
+	raw := settings.LoadRaw(a.settingsPath)
+	raw.AI.ContextRunes = runes
+	return settings.Save(a.settingsPath, raw)
+}
+
+// PageFit says whether a page's text goes to the model whole.
+type PageFit struct {
+	Runes int  `json:"runes"` // the length of the page's text, in characters
+	Limit int  `json:"limit"` // how much of it is sent
+	Fixed bool `json:"fixed"` // the limit is the model's own (on a device) and cannot be raised here
+}
+
+// AIFit measures the text of the page that the AI tools would send, against what is sent. A page that is not
+// readable, or no provider yet, is reported as an error for the caller to ignore: the tool itself says why.
+func (a *Core) AIFit(rawURL string) (PageFit, error) {
+	c, err := a.aiClient()
+	if err != nil {
+		return PageFit{}, err
+	}
+	_, text, err := a.pageText(a.bookmarkCtx(), rawURL)
+	if err != nil {
+		return PageFit{}, err
+	}
+	fit := PageFit{Runes: utf8.RuneCountInString(text), Limit: ai.PageLimit()}
+	if n, ok := c.(ai.Native); ok && n.MaxRunes > 0 {
+		fit.Limit, fit.Fixed = n.MaxRunes, true
+	}
+	return fit, nil
 }
 
 // TestAI checks a provider with a one-word request, using the typed key or the saved one.
@@ -190,6 +242,7 @@ func (a *Core) TestAI(in AIInput, apiKey string) (string, error) {
 // aiClient is the configured provider, if the user has allowed using it.
 func (a *Core) aiClient() (aiProvider, error) {
 	info := a.AISettings()
+	ai.SetPageLimit(info.ContextRunes) // every request goes through here, so the limit is the current one
 	if !info.Configured {
 		return nil, errors.New("no AI provider is set up yet (menu → AI assistant)")
 	}

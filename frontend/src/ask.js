@@ -6,6 +6,7 @@
 import {AskPage, EditPage, SavedConversation, SaveConversation} from '../wailsjs/go/main/App';
 import {aiReady, openAI, newRequestId, cancelRequest} from './ai.js';
 import {waiting, seconds} from './view.js';
+import {pageFits} from './contextdialog.js';
 
 const NEW_DOC = 'new:document'; // see main.js
 const $ = (id) => document.getElementById(id);
@@ -153,6 +154,7 @@ async function send(forceAsk = false) {
     const history = chat.turns.filter((t) => t.role === 'user' || t.role === 'assistant').map((t) => ({role: t.role, content: t.text}));
     const id = newRequestId();
     const edit = !forceAsk && editing(tab);
+    if (!edit && !(await pageFits(chat.url))) return; // a page longer than the model is sent: raise the limit, or stop
     chat.turns.push({role: 'user', text: question});
     chat.pending = true;
     chat.editing = edit;

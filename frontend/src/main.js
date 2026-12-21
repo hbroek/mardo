@@ -9,7 +9,9 @@ import {svgIcon} from './icons.js';
 import {initConsole, toggleConsole} from './console.js';
 import {initBookmarks, openBookmark, openFolder as openBookmarkFolder} from './bookmarks.js';
 import {initMarkBar, setMarkBar, markBarShown, render as renderMarkBar} from './markbar.js';
-import {initPanel, panelShortcut, refreshPanel, togglePanel, offerNavigator} from './bookmarkpanel.js';
+import {initPanel, panelShortcut, refreshPanel, togglePanel, offerNavigator, offerHeadings} from './bookmarkpanel.js';
+import {headingsIn} from './toc.js';
+import {pageFits} from './contextdialog.js';
 import {initStorage} from './storage.js';
 import {initTagging} from './tagging.js';
 import {initOrganize} from './organize.js';
@@ -458,6 +460,7 @@ function render() {
         active?.summary ? view.summary(active.summary, closeSummary, cancelSummary) : null].filter(Boolean);
     content.replaceChildren(...extras, body);
     content.scrollTop = 0;
+    offerHeadings(p?.kind === 'markdown' ? headingsIn(content) : []);
     if (p?.kind === 'markdown' && !p.editUrl && active?.draft == null) offerSignInToEdit(p);
     const passage = p?.kind === 'markdown' && active?.draft == null ? fragmentText(p.url) : '';
     if (passage && active.passageOf !== p) { // an address that points at some text: show where
@@ -1143,6 +1146,7 @@ export async function readPage(tool, option = '') {
     const url = tab?.page?.url;
     if (!url || $('reading').disabled) return;
     if (!(await aiReady())) return openAI(); // first use: choose a provider
+    if (!(await pageFits(url))) return; // a page longer than the model is sent: raise the limit, or stop
     const requestId = newRequestId();
     const label = {
         summary: ['Summary', 'Reading the page and asking the model'],

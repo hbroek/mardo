@@ -356,6 +356,7 @@ export namespace core {
 	    hasKey: boolean;
 	    consented: boolean;
 	    deviceNote: string;
+	    contextRunes: number;
 	
 	    static createFrom(source: any = {}) {
 	        return new AIInfo(source);
@@ -371,6 +372,7 @@ export namespace core {
 	        this.hasKey = source["hasKey"];
 	        this.consented = source["consented"];
 	        this.deviceNote = source["deviceNote"];
+	        this.contextRunes = source["contextRunes"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -798,6 +800,22 @@ export namespace core {
 		    }
 		    return a;
 		}
+	}
+	export class PageFit {
+	    runes: number;
+	    limit: number;
+	    fixed: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new PageFit(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.runes = source["runes"];
+	        this.limit = source["limit"];
+	        this.fixed = source["fixed"];
+	    }
 	}
 	export class StyleInfo {
 	    id: string;

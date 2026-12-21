@@ -390,3 +390,15 @@ func TestFitKeepsInstructionsAndQuestion(t *testing.T) {
 		t.Error("the input was changed")
 	}
 }
+
+func TestPageLimitCanBeRaised(t *testing.T) {
+	t.Cleanup(func() { SetPageLimit(0) })
+	long := strings.Repeat("a", MaxPageRunes+100)
+	if !strings.Contains(pageMessage("t", "u", long), "left out") {
+		t.Error("a page over the default limit was not cut")
+	}
+	SetPageLimit(MaxPageRunes + 1000)
+	if strings.Contains(pageMessage("t", "u", long), "left out") {
+		t.Error("a raised limit still cut the page")
+	}
+}

@@ -9,6 +9,8 @@ import {history} from '../models';
 import {fetch} from '../models';
 import {browser} from '../models';
 
+export function AIFit(arg1:string):Promise<core.PageFit>;
+
 export function AISettings():Promise<core.AIInfo>;
 
 export function About(arg1:number):Promise<page.Page>;
@@ -170,6 +172,8 @@ export function SaveSource(arg1:number,arg2:string,arg3:string,arg4:string,arg5:
 export function SavedConversation(arg1:string):Promise<Array<core.ChatTurn>>;
 
 export function SearchBookmarks(arg1:string):Promise<Array<bookmarks.Bookmark>>;
+
+export function SetAIContext(arg1:number):Promise<void>;
 
 export function SetBonbon(arg1:boolean):Promise<void>;
 
