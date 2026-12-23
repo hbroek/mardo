@@ -9,14 +9,21 @@ make android-bundle CODE=2        # CODE is the versionCode: it must go up with 
 ```
 
 The signed bundle is `android/app/build/outputs/bundle/release/app-release.aab`. The version name is
-`0.23.0` unless you pass `-PversionName=...` to Gradle. It is signed with the upload key from
+`0.23.1` unless you pass `-PversionName=...` to Gradle. It is signed with the upload key from
 `android/keystore.properties` and `android/mardo-upload.jks`. Neither is in the repository: keep a copy of
 both somewhere safe (a password manager). Google re-signs the app with its own key (Play App Signing),
 so a lost upload key can be reset through Play support, but it is a hassle.
 
 ## Release notes
 
-**What's new (0.23.0)** (500 max):
+**What's new (0.23.1)** (500 max):
+```
+- Mardo has a new home at mardo-browser.org. Old links keep working.
+- Signing in to a site now names Mardo by its new address.
+- Fixes and polish.
+```
+
+**Earlier: 0.23.0** (500 max):
 ```
 - A Navigator panel with Contents: it lists a page's headings and jumps to one.
 - A Visual editor, with Preview and Stack beside it.

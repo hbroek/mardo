@@ -65,7 +65,16 @@ PRIVATE
 
 Also available for macOS, Windows and Linux at mardo-browser.org
 
-**What's new (0.23.0)** (4000 max):
+**What's new (0.23.1)** (4000 max):
+```
+- Mardo has a new home at mardo-browser.org. Links to the old address keep working.
+- Signing in to a site now names Mardo by its new address.
+- Fixes and polish.
+```
+
+Previous (0.23.0): the Navigator with Contents, a warning when a page is longer than the AI model is sent, links that open pages in Mardo, and pictures.
+
+**What was new in 0.23.0** (4000 max):
 ```
 - The side panel is now the Navigator, with views for Bookmarks, Files, Site and Contents. Contents lists the headings of the page you are reading; tap one to jump to it.
 - A warning when a page is longer than the AI model is sent: choose to raise the limit, use the start of the page, or cancel.
