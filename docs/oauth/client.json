@@ -1,9 +1,9 @@
 {
-  "client_id": "https://mardo.henryvandenbroek.com/oauth/client.json",
+  "client_id": "https://mardo-browser.org/oauth/client.json",
   "client_name": "Mardo",
-  "client_uri": "https://mardo.henryvandenbroek.com",
-  "logo_uri": "https://mardo.henryvandenbroek.com/icon.png",
-  "policy_uri": "https://mardo.henryvandenbroek.com/privacy.html",
+  "client_uri": "https://mardo-browser.org",
+  "logo_uri": "https://mardo-browser.org/icon.png",
+  "policy_uri": "https://mardo-browser.org/privacy.html",
   "application_type": "native",
   "redirect_uris": ["http://127.0.0.1/callback"],
   "token_endpoint_auth_method": "none",

@@ -1,6 +1,6 @@
 # Mardo
 
-**Website and downloads: [mardo.henryvandenbroek.com](https://mardo.henryvandenbroek.com/)** · [iPhone and iPad: App Store](https://apps.apple.com/app/id6830193468) · [Android: Google Play](https://play.google.com/store/apps/details?id=com.henryvandenbroek.mardo)
+**Website and downloads: [mardo-browser.org](https://mardo-browser.org/)** · [iPhone and iPad: App Store](https://apps.apple.com/app/id6830193468) · [Android: Google Play](https://play.google.com/store/apps/details?id=com.henryvandenbroek.mardo)
 
 A small desktop browser and author for markdown: read pages, and write them back where the server allows. It asks servers for markdown, renders it, and falls back to a
 title plus link list when a page is not markdown. Go backend, HTML/CSS/JS frontend, built with
@@ -38,7 +38,7 @@ Want a server of your own for markdown? [mardo-r2](https://github.com/hbroek/mar
 - **Adding pictures.** While editing, the **Image** button offers **Choose a file…** or **Link to an address**; pasting an image from the clipboard or dropping an image file on the window adds it too. On a page on your computer the picture is copied into the page's folder; on a page on a server it is sent to the address the page names for pictures. Either way the link `![name](picture.png)` is written at the cursor. PNG, JPEG, GIF and WebP, up to 15 MB: see **Adding pictures to a page** below.
 - **Writing aids.** A word count with an optional daily goal (click it), growing and shrinking the selection by word, sentence and paragraph (Cmd+Option+↑/↓, Ctrl+Alt+↑/↓ elsewhere), a **Focus** mode that dims all but the paragraph or sentence you are in (tables too), and **Typewriter** scrolling that holds the line you type on at the top, middle or bottom.
 - **Pictures as pages.** An address that is a PNG, JPEG, GIF or WebP, or the path of one on your computer, opens as a page showing the picture. Pictures on the page's own server are fetched with the login saved for it, so a private picture shows.
-- **Links that open Mardo.** `mardo://open?url=https%3A%2F%2Fexample.com%2Fa.md` opens that page on macOS, Windows, Linux, iPhone, iPad and Android; the page [`open.html?url=…`](https://mardo.henryvandenbroek.com/open.html) on the Mardo site is the same link for places that only allow web addresses. See **Links that open Mardo** below.
+- **Links that open Mardo.** `mardo://open?url=https%3A%2F%2Fexample.com%2Fa.md` opens that page on macOS, Windows, Linux, iPhone, iPad and Android; the page [`open.html?url=…`](https://mardo-browser.org/open.html) on the Mardo site is the same link for places that only allow web addresses. See **Links that open Mardo** below.
 - **Quitting** asks about each tab with unsaved changes: save, discard or keep editing. A save that fails stops the quit.
 - **Preview and cheatsheet** while editing. **Preview** in the edit bar shows the page as it will look, beside the text box or stacked below it (draggable divider, scrolls with the editor, choices remembered). **Cheatsheet** opens a panel of markdown syntax; choosing an entry puts it in the text, around the selection if there is one.
 - **Right-click menu** (desktop). On a link: open (in a tab, as the web page, in your browser), download the file, bookmark, copy (also as a markdown link) or share. On selected text: copy, copy as a quote, copy a link that highlights it (`#:~:text=`, which Mardo also follows), explain, simplify, translate, find, search bookmarks or the web, share. On an image: open, save, copy. Elsewhere: back, reload, copy markdown, save, print, find, source, edit, summarize.
@@ -166,7 +166,7 @@ Open **Site credentials** in the ☰ menu (it is highlighted when the current si
 - **Cookies**: paste the `Cookie` request header from your browser's dev tools, or import a `cookies.txt`
   export (any "cookies.txt" browser extension) for that site. Only the cookies for the site you enter are kept.
 - **Bearer token** or **username & password** for sites with API tokens or basic auth.
-- **Sign in with the site** (OAuth) for a site that offers it (it publishes `/.well-known/oauth-authorization-server`): Mardo identifies itself (with a [client ID metadata document](https://mardo.henryvandenbroek.com/oauth/client.json) when the site accepts one, so the site's page shows Mardo as verified; otherwise it registers itself), opens the site's sign-in page in your browser, and keeps the token it gets in the keychain, renewing it when it runs out. A key in the address bar shows you are signed in. On a page the server does not let you change, a bar offers **Sign in to edit**.
+- **Sign in with the site** (OAuth) for a site that offers it (it publishes `/.well-known/oauth-authorization-server`): Mardo identifies itself (with a [client ID metadata document](https://mardo-browser.org/oauth/client.json) when the site accepts one, so the site's page shows Mardo as verified; otherwise it registers itself), opens the site's sign-in page in your browser, and keeps the token it gets in the keychain, renewing it when it runs out. A key in the address bar shows you are signed in. On a page the server does not let you change, a bar offers **Sign in to edit**.
 
 How credentials are handled:
 
@@ -224,7 +224,7 @@ The address is the `url` parameter, written with its special characters escaped 
 Where a place does not allow a `mardo:` link (email, chat and many sites show only web addresses), use the page on the Mardo site, which starts the app and offers the download when it is not installed:
 
 ```
-https://mardo.henryvandenbroek.com/open.html?url=https%3A%2F%2Fexample.com%2Fnotes.md
+https://mardo-browser.org/open.html?url=https%3A%2F%2Fexample.com%2Fnotes.md
 ```
 
 How each system hands the link to the app:

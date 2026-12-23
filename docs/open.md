@@ -3,7 +3,7 @@
 Mardo is a free, open source browser for pages served as markdown. A link of this form opens a page in it, on macOS, Windows, Linux, iPhone, iPad and Android:
 
 ```
-https://mardo.henryvandenbroek.com/open.html?url=ADDRESS
+https://mardo-browser.org/open.html?url=ADDRESS
 ```
 
 `ADDRESS` is the address of the page with its special characters escaped, for example `https%3A%2F%2Fexample.com%2Fnotes.md`. The page tries to start Mardo, and shows the address, a button to try again and a link to download Mardo if it is not installed.

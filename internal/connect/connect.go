@@ -54,20 +54,20 @@ type Metadata struct {
 // (RFC 7591: client_name, client_uri, logo_uri, policy_uri).
 const (
 	ClientName = "Mardo"
-	ClientURI  = "https://mardo.henryvandenbroek.com"
-	LogoURI    = "https://mardo.henryvandenbroek.com/icon.png"
-	PolicyURI  = "https://mardo.henryvandenbroek.com/privacy.html"
+	ClientURI  = "https://mardo-browser.org"
+	LogoURI    = "https://mardo-browser.org/icon.png"
+	PolicyURI  = "https://mardo-browser.org/privacy.html"
 )
 
 // ClientID is the address of the document that describes Mardo (docs/oauth/client.json in the repository), which
 // a site that supports client ID metadata documents takes as Mardo's client_id: no registration, and its sign-in
 // page can show who Mardo is as verified. The document must say this same address as its client_id, and name
 // the loopback redirect Begin uses, without a port.
-const ClientID = "https://mardo.henryvandenbroek.com/oauth/client.json"
+const ClientID = "https://mardo-browser.org/oauth/client.json"
 
 // registrationVersion changes when what Mardo tells a site about itself does. A site cannot be asked to update a
 // registration, so a client kept from an older version is registered again.
-const registrationVersion = 3
+const registrationVersion = 4
 
 // Client is what a site gave Mardo when it registered.
 type Client struct {

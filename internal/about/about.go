@@ -75,7 +75,7 @@ func (in Info) Markdown(licenses string) string {
 	b.WriteString("Copyright © 2026 Henry. Mardo is open source under the MIT License.\n\n")
 	fmt.Fprintf(&b, "- [Open source licenses](%s): the libraries Mardo includes and their licenses\n", licenses)
 	b.WriteString("- [Source code](https://github.com/hbroek/mardo)\n")
-	b.WriteString("- [Privacy policy](https://mardo.henryvandenbroek.com/privacy.html)\n")
-	b.WriteString("- [Website](https://mardo.henryvandenbroek.com)\n")
+	b.WriteString("- [Privacy policy](https://mardo-browser.org/privacy.html)\n")
+	b.WriteString("- [Website](https://mardo-browser.org)\n")
 	return b.String()
 }

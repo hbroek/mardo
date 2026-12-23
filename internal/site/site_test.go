@@ -79,7 +79,7 @@ func TestMarkdownSaysWhatTheHTMLSays(t *testing.T) {
 		}
 		for _, m := range hrefRe.FindAllStringSubmatch(html, -1) {
 			link := strings.ReplaceAll(m[1], "&amp;", "&")
-			if strings.HasPrefix(link, "https://mardo.henryvandenbroek.com/") {
+			if strings.HasPrefix(link, "https://mardo-browser.org/") {
 				link = strings.TrimSuffix(link, ".html") + ".md" // a link to a page of this site is a link to its twin
 			}
 			if !strings.Contains(mdText, link) {

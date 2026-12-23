@@ -18,10 +18,13 @@ so a lost upload key can be reset through Play support, but it is a hassle.
 
 **What's new (0.23.0)** (500 max):
 ```
-- A Navigator panel: Bookmarks, Files, Site and, new, Contents, which lists the page's headings and jumps to one.
-- A warning when a page is longer than the AI model is sent, with a choice to raise the limit.
+- A Navigator panel with Contents: it lists a page's headings and jumps to one.
+- A Visual editor, with Preview and Stack beside it.
+- Add pictures from a file, paste or drop. A picture address opens as a page.
+- Sign in with a site, edit online, add and delete pages. A Site tab with icons.
 - Links open pages in Mardo: mardo://open?url=…
-- Add a picture to a page, on your device or on a server that takes pictures.
+- A warning when a page is longer than the AI model is sent.
+- A word goal, Focus mode and typewriter scrolling.
 - Fixes and polish.
 ```
 
@@ -52,25 +55,30 @@ so a lost upload key can be reset through Play support, but it is a hassle.
 
 **Full description** (4000):
 
-Mardo is a small browser and author for markdown. It asks servers for markdown, shows it cleanly, and saves your changes back where the server allows.
+Mardo is a browser and editor for markdown. It asks servers for markdown, shows it cleanly, and saves your changes back where the server allows.
 
 - Asks for markdown. Sends Accept: text/markdown, and looks for a .md version of ordinary pages and a site's llms.txt. Tables, task lists and footnotes render properly.
 - Convert any page. No markdown version? One tap maps an HTML page to markdown, or has your AI model rewrite it.
-- Write it back. Where a server allows it, Mardo turns into an editor and saves with PUT, using your saved login and warning you if the page changed meanwhile.
+- Navigator. Bookmarks, the pages of a site, and Contents, which lists the headings of a long page and jumps to one.
+- Edit online. Where a server allows it, Mardo turns into an editor and saves with PUT, using your saved login or a sign-in with the site, and warning you if the page changed meanwhile. Add and delete pages too.
+- Visual editor. Write markdown the way it will look, or switch to the raw text. A live preview and a cheatsheet help while you type.
+- Pictures. Add one from a file, paste or drop. A server that takes pictures stores it for you, and a picture address opens as a page.
+- Writing aids. A word count with a daily goal, a Focus mode and typewriter scrolling. Find and replace while you edit.
 - Bookmarks that you own. Folders, descriptions, keywords and search by typing in the address bar.
 - Tabs and history. Tabs with their own history, restored on the next start. Back, Forward and Reload keep your place.
 - Open and save .md files from your phone's storage.
-- Preview as you write, with a cheatsheet that puts markdown syntax in the text with one tap.
-- Find and replace, on pages and while you edit.
+- Links open pages in Mardo: mardo://open?url=...
 - Private by default. Logins are kept in the Android Keystore and sent only to the site they belong to. Nothing is sent to an AI service until you allow it.
 
-AI that reads with you: bring your own key for Claude, OpenAI or Gemini, or point it at a compatible server. Summarize, outline, translate, ask about the page, compare tabs, edit with words.
+Markdown Cloud (markdown-cloud.com) keeps your pages and pictures on a server, private until you publish them. It speaks the same plain HTTP as Mardo, so it is a perfect fit for editing online. Start with a free trial.
+
+AI that reads with you: bring your own key for Claude, OpenAI or Gemini, or point it at a compatible server. Summarize, outline, translate, ask about the page, compare tabs, edit with words. Mardo warns you when a page is longer than the model is sent.
 
 Free and open source (MIT): https://github.com/hbroek/mardo
 
 **Category:** Tools (or Productivity). **Tags:** browser, markdown, notes.
-**Contact:** the email you want users to see, website https://mardo.henryvandenbroek.com
-**Privacy policy:** https://mardo.henryvandenbroek.com/privacy.html
+**Contact:** the email you want users to see, website https://mardo-browser.org
+**Privacy policy:** https://mardo-browser.org/privacy.html
 
 ## Graphics
 

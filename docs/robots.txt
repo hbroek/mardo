@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://mardo.henryvandenbroek.com/sitemap.xml
+Sitemap: https://mardo-browser.org/sitemap.xml
